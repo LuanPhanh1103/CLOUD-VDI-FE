@@ -13,7 +13,7 @@ export interface PaginatedResponse<T> {
   result: {
     data: T[];
     page: number;
-    limit: number;
+    size: number;
     totalElements: number;
     totalPages: number;
   };

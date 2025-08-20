@@ -4,6 +4,9 @@ import { Toaster } from 'sonner';
 import { LoginPage } from './views/login/LoginPage';
 import { DashboardPage } from './views/DashboardPage';
 import UsersPage from './views/users/page';
+import AddUserPage from './views/users/add-user';
+import EditUserPage from './views/users/edit-user';
+import SettingsPage from './views/settings/SettingsPage';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AuthRedirect } from './components/auth/AuthRedirect';
 import './index.css';
@@ -29,6 +32,24 @@ function App() {
           <Route path="/users" element={
             <ProtectedRoute>
               <UsersPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/users/add" element={
+            <ProtectedRoute>
+              <AddUserPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/users/:id/edit" element={
+            <ProtectedRoute>
+              <EditUserPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/settings" element={
+            <ProtectedRoute>
+              <SettingsPage />
             </ProtectedRoute>
           } />
 

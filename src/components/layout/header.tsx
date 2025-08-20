@@ -1,6 +1,6 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
-import { Bell, Search, ChevronRight } from 'lucide-react';
+import { useLocation, Link } from 'react-router-dom';
+import { Bell, Search, ChevronRight, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -15,8 +15,9 @@ interface HeaderProps {
 const breadcrumbConfig: Record<string, { title: string; parent?: string }> = {
   '/dashboard': { title: 'Dashboard' },
   '/users': { title: 'Users' },
+  '/users/add': { title: 'Add User', parent: '/users' },
   '/users/[id]': { title: 'User Details', parent: '/users' },
-  '/users/new': { title: 'New User', parent: '/users' },
+  '/users/[id]/edit': { title: 'Edit User', parent: '/users' },
   '/settings': { title: 'Settings' },
   '/settings/general': { title: 'General', parent: '/settings' },
   '/settings/security': { title: 'Security', parent: '/settings' },
@@ -131,6 +132,14 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
               3
             </Badge>
             <span className="sr-only">Notifications</span>
+          </Button>
+
+          {/* Settings */}
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/settings">
+              <Settings className="h-5 w-5" />
+              <span className="sr-only">Settings</span>
+            </Link>
           </Button>
         </div>
       </div>

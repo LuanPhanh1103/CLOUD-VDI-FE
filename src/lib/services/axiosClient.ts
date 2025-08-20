@@ -20,7 +20,6 @@ const axiosClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true,
 });
 
 // Request interceptor to add auth token
@@ -70,7 +69,7 @@ axiosClient.interceptors.response.use(
         // Try to refresh the token
         const response = await authService.refreshToken(accessToken);
 
-        if (response.data.code === 200 && response.data.result) {
+        if (response.data.code === 1000 && response.data.result) {
           const { token: newAccessToken } = response.data.result;
 
           // Update tokens in store
@@ -82,7 +81,7 @@ axiosClient.interceptors.response.use(
           }
 
           // Notify all subscribers with the new token
-            onRefreshed(newAccessToken);
+          onRefreshed(newAccessToken);
 
           return axiosClient(originalRequest);
         } else {

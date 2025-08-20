@@ -1,9 +1,9 @@
 "use client";
 
-import { FilterParams, PaginatedResponse } from "@/types";
-import { User } from "@/types/user";
-import { CreateUserFormData, UpdateUserFormData } from "@/lib/validations";
 import { userService } from "@/lib/services/userService";
+import { CreateUserFormData, UpdateUserFormData } from "@/lib/validations";
+import { FilterParams } from "@/types";
+import { User } from "@/types/user";
 import { toast } from "sonner";
 import { create } from "zustand";
 
@@ -59,12 +59,12 @@ export const useUsersStore = create<UsersState>((set, get) => ({
 
       // Handle the API response structure
       const result = response.data.result;
-      
+
       set({
         users: result.data,
         pagination: {
           page: result.page,
-          limit: result.limit,
+          limit: result.size,
           total: result.totalElements,
           totalPages: result.totalPages,
         },
@@ -79,18 +79,44 @@ export const useUsersStore = create<UsersState>((set, get) => ({
   },
 
   searchUsers: async (filters: FilterParams) => {
-    set({ filters });
-    const { fetchUsers, pagination } = get();
-    await fetchUsers(1, pagination.limit);
+    try {
+      set({ isLoading: true });
+
+      const response = await userService.getUsers({
+        page: 1,
+        limit: get().pagination.limit,
+        ...filters,
+      });
+
+      // Handle the API response structure
+      const result = response.data.result;
+
+      set({
+        users: result.data,
+        pagination: {
+          page: result.page,
+          limit: result.size,
+          total: result.totalElements,
+          totalPages: result.totalPages,
+        },
+        filters,
+        isLoading: false,
+      });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to search users";
+      set({ isLoading: false });
+      toast.error(errorMessage);
+    }
   },
 
   getUserById: async (id: string) => {
     try {
       set({ isLoading: true });
-      
+
       const response = await userService.getUser(id);
       const user = response.data.result;
-      
+
       set({ selectedUser: user, isLoading: false });
       return user;
     } catch (error) {
@@ -138,14 +164,11 @@ export const useUsersStore = create<UsersState>((set, get) => ({
 
       // Update local state
       const { users, selectedUser } = get();
-      const updatedUsers = users.map((u) =>
-        u.id === id ? updatedUser : u
-      );
+      const updatedUsers = users.map((u) => (u.id === id ? updatedUser : u));
 
       set({
         users: updatedUsers,
-        selectedUser:
-          selectedUser?.id === id ? updatedUser : selectedUser,
+        selectedUser: selectedUser?.id === id ? updatedUser : selectedUser,
         isLoading: false,
       });
 

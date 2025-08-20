@@ -23,11 +23,4 @@ export const userService = {
   deleteUser: (id: string) =>
     axiosClient.delete<ApiResponse<void>>(`/users/${id}`),
   
-  // Toggle user status (if you want to add status field later)
-  toggleUserStatus: (id: string, status: boolean) =>
-    axiosClient.patch<ApiResponse<User>>(`/users/${id}/status`, { status }),
-  
-  // Reset user password
-  resetUserPassword: (id: string) =>
-    axiosClient.post<ApiResponse<void>>(`/users/${id}/reset-password`),
 };

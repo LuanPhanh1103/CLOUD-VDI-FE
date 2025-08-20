@@ -40,7 +40,9 @@ export const useAuthStore = create<AuthState>()(
             password: credentials.password,
           });
 
-          if (response.data.code === 200 && response.data.result) {
+          console.log(response);
+
+          if (response.data.code === 1000 && response.data.result) {
             const {
               token,
               userId,
@@ -68,7 +70,6 @@ export const useAuthStore = create<AuthState>()(
             toast.success(`Welcome back, ${username}!`);
           } else {
             const errorMessage = "Login failed";
-            toast.error(errorMessage);
             throw new Error(errorMessage);
           }
         } catch (error: any) {
@@ -116,7 +117,7 @@ export const useAuthStore = create<AuthState>()(
           if (accessToken) {
             // Validate token by getting user profile
             const response = await authService.getProfile();
-            if (response.data.code === 200 && response.data.result) {
+            if (response.data.code === 1000 && response.data.result) {
               set({
                 user: response.data.result,
                 isAuthenticated: true,

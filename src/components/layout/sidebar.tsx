@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Users, 
-  Settings, 
   LogOut,
   Menu,
   X
@@ -30,12 +29,6 @@ const navigation = [
     href: '/users',
     icon: Users,
     description: 'User management'
-  },
-  {
-    name: 'Settings',
-    href: '/settings',
-    icon: Settings,
-    description: 'System configuration'
   }
 ];
 
@@ -66,40 +59,19 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       )}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="p-4 border-b border-gray-200">
+          <div className="px-4 py-2 border-b border-gray-200">
             <div className="flex items-center space-x-3">
               <img
-                src="/assets/logo.png"
+                src="/assets/logo-icon.png"
                 alt="VDI MOBIFONE"
-                className="h-8 w-auto"
+                className="h-9 w-auto"
               />
               <div>
-                <h1 className="text-lg font-bold text-gray-900">VDI MOBIFONE</h1>
-                <p className="text-xs text-gray-500">User Management</p>
+                <h1 className="text-[17px] font-bold text-gray-900">VDI MOBIFONE</h1>
+                <p className="text-xs text-gray-500">VDI Management System</p>
               </div>
             </div>
           </div>
-
-          {/* User info */}
-          {user && (
-            <div className="p-4 border-b border-gray-200">
-              <div className="flex items-center space-x-3">
-                <Avatar className="h-10 w-10">
-                  <AvatarFallback>
-                    {`${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {`${user.firstName} ${user.lastName}`}
-                  </p>
-                  <p className="text-xs text-gray-500 truncate">
-                    {user.username}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-2">
