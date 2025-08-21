@@ -7,9 +7,4 @@ export const authService = {
     axiosClient.post<ApiResponse<LoginResponse>>("/auth/login", data),
 
   getProfile: () => axiosClient.get<ApiResponse<AuthUser>>("/users/my-info"),
-
-  refreshToken: (token: string) =>
-    axiosClient.post<ApiResponse<{ token: string }>>("/auth/refresh", {
-      token,
-    }),
 };

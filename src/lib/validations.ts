@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ProjectRole } from "@/types/project";
 
 // Auth validation schemas
 export const loginSchema = z.object({
@@ -54,6 +55,25 @@ export const updateUserSchema = z.object({
   age: z.string().optional(),
 });
 
+// Permission validation schemas
+export const permissionSchema = z.object({
+  name: z
+    .string()
+    .min(1, "Permission name is required")
+    .max(100, "Permission name must be less than 100 characters"),
+  description: z.string().optional(),
+});
+
+// Role validation schemas
+export const roleSchema = z.object({
+  name: z
+    .string()
+    .min(1, "Role name is required")
+    .max(100, "Role name must be less than 100 characters"),
+  description: z.string().optional(),
+  permissions: z.array(z.string()),
+});
+
 export const validateUrl = (url: string) => {
   try {
     new URL(url);
@@ -66,3 +86,34 @@ export const validateUrl = (url: string) => {
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type CreateUserFormData = z.infer<typeof createUserSchema>;
 export type UpdateUserFormData = z.infer<typeof updateUserSchema>;
+export type PermissionFormData = z.infer<typeof permissionSchema>;
+export type RoleFormData = z.infer<typeof roleSchema>;
+
+// Project validation schemas
+export const createProjectSchema = z.object({
+  name: z
+    .string()
+    .min(1, "Project name is required")
+    .max(200, "Project name must be less than 200 characters"),
+  description: z.string().max(1000, "Description too long").optional(),
+  ownerId: z.string().min(1, "Owner is required"),
+});
+
+export const updateProjectSchema = z.object({
+  name: z
+    .string()
+    .min(1, "Project name is required")
+    .max(200, "Project name must be less than 200 characters")
+    .optional(),
+  description: z.string().max(1000, "Description too long").optional(),
+  ownerId: z.string().optional(),
+});
+
+export const addProjectMemberSchema = z.object({
+  userId: z.string().min(1, "User is required"),
+  projectRole: z.nativeEnum(ProjectRole),
+});
+
+export type CreateProjectFormData = z.infer<typeof createProjectSchema>;
+export type UpdateProjectFormData = z.infer<typeof updateProjectSchema>;
+export type AddProjectMemberFormData = z.infer<typeof addProjectMemberSchema>;

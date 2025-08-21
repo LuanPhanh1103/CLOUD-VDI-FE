@@ -5,7 +5,9 @@ import {
   Users, 
   LogOut,
   Menu,
-  X
+  Shield, 
+  ShieldCheck,
+  FolderKanban
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -29,6 +31,25 @@ const navigation = [
     href: '/users',
     icon: Users,
     description: 'User management'
+  },
+  {
+    name: 'Roles',
+    href: '/roles',
+    icon: ShieldCheck,
+    description: 'Role management'
+  },
+  {
+    name: 'Permissions',
+    href: '/permissions',
+    icon: Shield,
+    description: 'Permission management'
+  }
+  ,
+  {
+    name: 'Projects',
+    href: '/projects',
+    icon: FolderKanban,
+    description: 'Project management'
   }
 ];
 

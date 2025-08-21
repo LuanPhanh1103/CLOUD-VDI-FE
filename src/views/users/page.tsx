@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useUsersStore } from "@/stores/users-store";
+import { useDebounce } from "@/hooks/useDebounce";
 import { Filter, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -28,15 +29,32 @@ export default function UsersPage() {
     filters,
     setFilters,
     resetPagination,
+    searchUsersWithPagination,
   } = useUsersStore();
   console.log(pagination);
 
   const [searchTerm, setSearchTerm] = useState("");
+  
+  // Debounce search term to avoid excessive API calls
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   useEffect(() => {
     // Only fetch on component mount, not on pagination changes
     fetchUsers(1, 10);
   }, [fetchUsers]);
+
+  // Effect to handle debounced search
+  useEffect(() => {
+    if (debouncedSearchTerm.trim() === '') {
+      // If search is empty, fetch users without filters
+      fetchUsers(1, pagination.limit);
+      setFilters({});
+    } else {
+      // If search term exists, search with backend
+      const newFilters = { search: debouncedSearchTerm };
+      searchUsers(newFilters);
+    }
+  }, [debouncedSearchTerm, pagination.limit, fetchUsers, searchUsers, setFilters]);
 
   const handleDeleteUser = async (userId: string) => {
     try {
@@ -52,17 +70,6 @@ export default function UsersPage() {
   // Create columns with delete handler
   const columns = createColumns({ onDelete: handleDeleteUser });
 
-  const handleSearch = () => {
-    if (searchTerm.trim() === '') {
-      // If search is empty, just fetch users without filters
-      fetchUsers(1, pagination.limit);
-      return;
-    }
-    
-    const newFilters = { ...filters, search: searchTerm };
-    searchUsers(newFilters);
-  };
-
   const handleClearFilters = () => {
     setSearchTerm("");
     setFilters({});
@@ -71,16 +78,25 @@ export default function UsersPage() {
 
   // Handle page change
   const handlePageChange = (page: number) => {
-    fetchUsers(page, pagination.limit);
+    // When changing pages, maintain current search filters
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm };
+      searchUsersWithPagination(currentFilters, page, pagination.limit);
+    } else {
+      fetchUsers(page, pagination.limit);
+    }
   };
 
   // Handle page size change
   const handlePageSizeChange = (pageSize: number) => {
     // Reset to page 1 when changing page size
-    fetchUsers(1, pageSize);
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm };
+      searchUsersWithPagination(currentFilters, 1, pageSize);
+    } else {
+      fetchUsers(1, pageSize);
+    }
   };
-
-  // Search is handled by backend, so we don't need local filtering
 
   return (
     <MainLayout>
@@ -109,15 +125,21 @@ export default function UsersPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-row gap-4">
-              <div className="relative">
+              <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search users..."
+                  placeholder="Search users by name, email, or username..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   className="pl-10"
                 />
+                {searchTerm && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <span className="text-xs text-gray-400">
+                      {debouncedSearchTerm !== searchTerm ? "Typing..." : "Searching..."}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <Button variant="outline" onClick={handleClearFilters}>
@@ -132,7 +154,12 @@ export default function UsersPage() {
         <Card>
           <CardHeader>
             <CardTitle>Users ({pagination.total})</CardTitle>
-            <CardDescription>List of all registered users</CardDescription>
+            <CardDescription>
+              {debouncedSearchTerm.trim() !== '' 
+                ? `Search results for "${debouncedSearchTerm}"` 
+                : "List of all registered users"
+              }
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (

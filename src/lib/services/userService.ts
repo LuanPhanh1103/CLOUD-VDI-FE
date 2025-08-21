@@ -12,6 +12,12 @@ export const userService = {
   getUsers: (params: PaginationParams & FilterParams) =>
     axiosClient.get<PaginatedResponse<User>>(`/users`, { params }),
   
+  // Search users with search term
+  searchUsers: (searchTerm: string, limit: number = 20) =>
+    axiosClient.get<PaginatedResponse<User>>(`/users`, { 
+      params: { search: searchTerm, limit } 
+    }),
+  
   // Create new user
   createUser: (userData: CreateUserFormData) =>
     axiosClient.post<ApiResponse<User>>(`/users`, userData),

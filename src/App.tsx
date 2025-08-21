@@ -6,10 +6,15 @@ import {DashboardPage} from './views/DashboardPage';
 import UsersPage from './views/users/page';
 import AddUserPage from './views/users/add-user';
 import EditUserPage from './views/users/edit-user';
+import RolesPage from './views/roles/page';
+import PermissionsPage from './views/permissions/page';
 import SettingsPage from './views/settings/SettingsPage';
 import {ProtectedRoute} from './components/auth/ProtectedRoute';
 import {AuthRedirect} from './components/auth/AuthRedirect';
 import './index.css';
+import ProjectsPage from './views/projects/page';
+import AddProjectPage from './views/projects/add-project';
+import EditProjectPage from './views/projects/edit-project';
 
 function App() {
   return (
@@ -50,6 +55,34 @@ function App() {
           <Route path="/settings" element={
             <ProtectedRoute>
               <SettingsPage/>
+            </ProtectedRoute>
+          }/>
+
+          <Route path="/roles" element={
+            <ProtectedRoute>
+              <RolesPage/>
+            </ProtectedRoute>
+          }/>
+
+          <Route path="/permissions" element={
+            <ProtectedRoute>
+              <PermissionsPage/>
+            </ProtectedRoute>
+          }/>
+
+          <Route path="/projects" element={
+            <ProtectedRoute>
+              <ProjectsPage/>
+            </ProtectedRoute>
+          }/>
+          <Route path="/projects/add" element={
+            <ProtectedRoute>
+              <AddProjectPage/>
+            </ProtectedRoute>
+          }/>
+          <Route path="/projects/:id/edit" element={
+            <ProtectedRoute>
+              <EditProjectPage/>
             </ProtectedRoute>
           }/>
 

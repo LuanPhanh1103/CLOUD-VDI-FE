@@ -14,7 +14,7 @@ interface AuthState {
 
   // Actions
   login: (credentials: LoginFormData) => Promise<void>;
-  logout: () => void;
+  logout: (showMessage?: boolean) => void;
   setLoading: (loading: boolean) => void;
   updateUser: (updates: Partial<AuthUser>) => void;
   checkAuth: () => Promise<void>;
@@ -91,13 +91,15 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
+      logout: (showMessage: boolean = true) => {
         set({
           user: null,
           isAuthenticated: false,
           accessToken: null,
         });
-        toast.success("You have been logged out successfully");
+        if (showMessage) {
+          toast.success("You have been logged out successfully");
+        }
       },
 
       setLoading: (loading: boolean) => {

@@ -23,6 +23,7 @@ interface UsersState {
   // Actions
   fetchUsers: (page?: number, limit?: number) => Promise<void>;
   searchUsers: (filters: FilterParams) => Promise<void>;
+  searchUsersWithPagination: (filters: FilterParams, page: number, limit: number) => Promise<void>;
   getUserById: (id: string) => Promise<User | null>;
   createUser: (data: CreateUserFormData) => Promise<void>;
   updateUser: (id: string, data: UpdateUserFormData) => Promise<void>;
@@ -85,6 +86,39 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       const response = await userService.getUsers({
         page: 1,
         limit: get().pagination.limit,
+        ...filters,
+      });
+
+      // Handle the API response structure
+      const result = response.data.result;
+
+      set({
+        users: result.data,
+        pagination: {
+          page: result.page,
+          limit: result.size,
+          total: result.totalElements,
+          totalPages: result.totalPages,
+        },
+        filters,
+        isLoading: false,
+      });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to search users";
+      set({ isLoading: false });
+      toast.error(errorMessage);
+    }
+  },
+
+  // New method to search users with pagination support
+  searchUsersWithPagination: async (filters: FilterParams, page: number, limit: number) => {
+    try {
+      set({ isLoading: true });
+
+      const response = await userService.getUsers({
+        page,
+        limit,
         ...filters,
       });
 
