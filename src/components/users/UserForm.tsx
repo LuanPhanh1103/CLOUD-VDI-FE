@@ -42,45 +42,19 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
       email: user.email,
       gender: user.gender,
       age: user.age,
-      roles: user.roles,
-      virtualDesktops: user.virtualDesktops,
     } : {
       username: "",
+      password: "",
       firstName: "",
       lastName: "",
       email: "",
       gender: "MALE" as const,
       age: "",
-      roles: [{ name: "User", description: "Standard user with basic permissions", permissions: [] }],
-      virtualDesktops: [],
     },
     mode: "onChange",
   });
 
-  const watchedRoles = watch("roles");
-
-  const addRole = () => {
-    const currentRoles = watch("roles") || [];
-    setValue("roles", [
-      ...currentRoles,
-      { name: "", description: "", permissions: [] }
-    ]);
-  };
-
-  const removeRole = (index: number) => {
-    const currentRoles = watch("roles") || [];
-    if (currentRoles.length > 1) {
-      const newRoles = currentRoles.filter((_, i) => i !== index);
-      setValue("roles", newRoles);
-    }
-  };
-
-  const updateRole = (index: number, field: keyof typeof defaultRoles[0], value: string) => {
-    const currentRoles = watch("roles") || [];
-    const updatedRoles = [...currentRoles];
-    updatedRoles[index] = { ...updatedRoles[index], [field]: value };
-    setValue("roles", updatedRoles);
-  };
+  
 
   const handleFormSubmit = async (data: CreateUserFormData | UpdateUserFormData) => {
     try {
@@ -191,65 +165,21 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
             </div>
           </div>
 
-          {/* Roles */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-medium">Roles *</h3>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addRole}
-              >
-                Add Role
-              </Button>
+          {/* Password (create only) */}
+          {!isEditing && (
+            <div className="space-y-2">
+              <Label htmlFor="password">Password *</Label>
+              <Input
+                id="password"
+                type="password"
+                {...register("password")}
+                placeholder="Enter password"
+              />
+              {"password" in errors && (
+                <p className="text-sm text-red-600">{(errors as any).password?.message}</p>
+              )}
             </div>
-            
-            <div className="space-y-3">
-              {watchedRoles?.map((role, index) => (
-                <div key={index} className="flex items-start space-x-3 p-3 border rounded-lg">
-                  <div className="flex-1 space-y-3">
-                    <div className="space-y-2">
-                      <Label htmlFor={`role-name-${index}`}>Role Name *</Label>
-                      <Input
-                        id={`role-name-${index}`}
-                        value={role.name}
-                        onChange={(e) => updateRole(index, "name", e.target.value)}
-                        placeholder="Enter role name"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor={`role-description-${index}`}>Description *</Label>
-                      <Textarea
-                        id={`role-description-${index}`}
-                        value={role.description}
-                        onChange={(e) => updateRole(index, "description", e.target.value)}
-                        placeholder="Enter role description"
-                        rows={2}
-                      />
-                    </div>
-                  </div>
-                  
-                  {watchedRoles && watchedRoles.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => removeRole(index)}
-                      className="text-red-600 hover:text-red-700"
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
-            
-            {errors.roles && (
-              <p className="text-sm text-red-600">{errors.roles.message}</p>
-            )}
-          </div>
+          )}
 
           {/* Form Actions */}
           <div className="flex justify-end space-x-3 pt-4">

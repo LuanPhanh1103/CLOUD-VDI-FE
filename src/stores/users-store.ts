@@ -132,10 +132,7 @@ export const useUsersStore = create<UsersState>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await userService.createUser({
-        ...data,
-        virtualDesktops: data.virtualDesktops || [],
-      });
+      const response = await userService.createUser(data);
       const newUser = response.data.result;
 
       // Add new user to the list
@@ -144,13 +141,10 @@ export const useUsersStore = create<UsersState>((set, get) => ({
         users: [newUser, ...users],
         isLoading: false,
       });
-
-      toast.success("User created successfully");
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Failed to create user";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },

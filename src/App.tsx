@@ -1,14 +1,14 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'sonner';
-import { LoginPage } from './views/login/LoginPage';
-import { DashboardPage } from './views/DashboardPage';
+import {BrowserRouter as Router, Navigate, Route, Routes} from 'react-router-dom';
+import {Toaster} from 'sonner';
+import {LoginPage} from './views/login/LoginPage';
+import {DashboardPage} from './views/DashboardPage';
 import UsersPage from './views/users/page';
 import AddUserPage from './views/users/add-user';
 import EditUserPage from './views/users/edit-user';
 import SettingsPage from './views/settings/SettingsPage';
-import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { AuthRedirect } from './components/auth/AuthRedirect';
+import {ProtectedRoute} from './components/auth/ProtectedRoute';
+import {AuthRedirect} from './components/auth/AuthRedirect';
 import './index.css';
 
 function App() {
@@ -17,44 +17,44 @@ function App() {
       <div className="App">
         <Routes>
           {/* Root route - redirects based on auth status */}
-          <Route path="/" element={<AuthRedirect />} />
+          <Route path="/" element={<AuthRedirect/>}/>
 
           {/* Auth routes */}
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<LoginPage/>}/>
 
           {/* Protected routes */}
           <Route path="/dashboard" element={
             <ProtectedRoute>
-              <DashboardPage />
+              <DashboardPage/>
             </ProtectedRoute>
-          } />
+          }/>
 
           <Route path="/users" element={
             <ProtectedRoute>
-              <UsersPage />
+              <UsersPage/>
             </ProtectedRoute>
-          } />
+          }/>
 
           <Route path="/users/add" element={
             <ProtectedRoute>
-              <AddUserPage />
+              <AddUserPage/>
             </ProtectedRoute>
-          } />
+          }/>
 
           <Route path="/users/:id/edit" element={
             <ProtectedRoute>
-              <EditUserPage />
+              <EditUserPage/>
             </ProtectedRoute>
-          } />
+          }/>
 
           <Route path="/settings" element={
             <ProtectedRoute>
-              <SettingsPage />
+              <SettingsPage/>
             </ProtectedRoute>
-          } />
+          }/>
 
           {/* Catch all route */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/" replace/>}/>
         </Routes>
 
         {/* Global toast notifications */}

@@ -1,6 +1,7 @@
 import axiosClient from "@/lib/services/axiosClient";
 import { ApiResponse, PaginatedResponse, PaginationParams, FilterParams } from "@/types";
 import { User } from "@/types/user";
+import { CreateUserFormData } from "@/lib/validations";
 
 export const userService = {
   // Get single user
@@ -12,7 +13,7 @@ export const userService = {
     axiosClient.get<PaginatedResponse<User>>(`/users`, { params }),
   
   // Create new user
-  createUser: (userData: Omit<User, 'id'>) =>
+  createUser: (userData: CreateUserFormData) =>
     axiosClient.post<ApiResponse<User>>(`/users`, userData),
   
   // Update user
