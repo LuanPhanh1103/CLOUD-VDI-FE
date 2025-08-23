@@ -21,6 +21,7 @@ interface PermissionsState {
 
   fetchPermissions: (page?: number, limit?: number) => Promise<void>;
   searchPermissions: (filters: FilterParams) => Promise<void>;
+  searchPermissionsWithPagination: (filters: FilterParams, page: number, limit: number) => Promise<void>;
   getPermissionById: (id: string) => Promise<Permission | null>;
   createPermission: (data: PermissionFormData) => Promise<void>;
   updatePermission: (name: string, data: Partial<Permission>) => Promise<void>;
@@ -43,9 +44,12 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
   filters: {},
 
   fetchPermissions: async (page = 1, limit = 10) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
-      const { filters } = get();
+      const { filters } = state;
       const response = await permissionService.getPermissions({
         page,
         limit,
@@ -62,20 +66,24 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
         },
         isLoading: false,
       });
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to fetch permissions";
+        error?.response?.data?.message || error?.message || "Failed to fetch permissions";
       set({ isLoading: false });
       toast.error(errorMessage);
+      throw error;
     }
   },
 
   searchPermissions: async (filters: FilterParams) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
       const response = await permissionService.getPermissions({
         page: 1,
-        limit: get().pagination.limit,
+        limit: state.pagination.limit,
         ...filters,
       });
       const result = response.data.result;
@@ -90,24 +98,60 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
         filters,
         isLoading: false,
       });
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to search permissions";
+        error?.response?.data?.message || error?.message || "Failed to search permissions";
       set({ isLoading: false });
       toast.error(errorMessage);
+      throw error;
+    }
+  },
+
+  searchPermissionsWithPagination: async (filters: FilterParams, page: number, limit: number) => {
+    const state = get();
+    if (state.isLoading) return;
+    
+    try {
+      set({ isLoading: true });
+      const response = await permissionService.getPermissions({
+        page,
+        limit,
+        ...filters,
+      });
+      const result = response.data.result;
+      set({
+        permissions: result.data,
+        pagination: {
+          page: result.page,
+          limit: result.size,
+          total: result.totalElements,
+          totalPages: result.totalPages,
+        },
+        filters,
+        isLoading: false,
+      });
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to search permissions with pagination";
+      set({ isLoading: false });
+      toast.error(errorMessage);
+      throw error;
     }
   },
 
   getPermissionById: async (id: string) => {
+    const state = get();
+    if (state.isLoading) return null;
+    
     try {
       set({ isLoading: true });
       const response = await permissionService.getPermission(id);
       const permission = response.data.result;
       set({ selectedPermission: permission, isLoading: false });
       return permission;
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to fetch permission";
+        error?.response?.data?.message || error?.message || "Failed to fetch permission";
       set({ isLoading: false });
       toast.error(errorMessage);
       return null;
@@ -115,16 +159,19 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
   },
 
   createPermission: async (data: PermissionFormData) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
       const response = await permissionService.createPermission(data);
       const newPermission = response.data.result;
-      const { permissions } = get();
+      const { permissions } = state;
       set({ permissions: [newPermission, ...permissions], isLoading: false });
       toast.success("Permission created successfully");
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to create permission";
+        error?.response?.data?.message || error?.message || "Failed to create permission";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;
@@ -132,11 +179,14 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
   },
 
   updatePermission: async (name: string, data: Partial<Permission>) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
       const response = await permissionService.updatePermission(name, data);
       const updatedPermission = response.data.result;
-      const { permissions, selectedPermission } = get();
+      const { permissions, selectedPermission } = state;
       const updatedPermissions = permissions.map((p) =>
         p.name === name ? updatedPermission : p
       );
@@ -149,9 +199,9 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
         isLoading: false,
       });
       toast.success("Permission updated successfully");
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to update permission";
+        error?.response?.data?.message || error?.message || "Failed to update permission";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;
@@ -159,10 +209,13 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
   },
 
   deletePermission: async (name: string) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
       await permissionService.deletePermission(name);
-      const { permissions, selectedPermission } = get();
+      const { permissions, selectedPermission } = state;
       const updatedPermissions = permissions.filter((p) => p.name !== name);
       set({
         permissions: updatedPermissions,
@@ -170,10 +223,12 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
           selectedPermission?.name === name ? null : selectedPermission,
         isLoading: false,
       });
-    } catch (error) {
+      toast.success("Permission deleted successfully");
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to delete permission";
+        error?.response?.data?.message || error?.message || "Failed to delete permission";
       set({ isLoading: false });
+      toast.error(errorMessage);
       throw error;
     }
   },

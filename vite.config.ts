@@ -11,4 +11,11 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  server: {
+    allowedHosts: [
+      'fe.modern-ui.org',
+      'localhost',
+      '127.0.0.1',
+    ],
+  },
 })

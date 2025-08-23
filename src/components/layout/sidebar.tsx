@@ -7,7 +7,8 @@ import {
   Menu,
   Shield, 
   ShieldCheck,
-  FolderKanban
+  FolderKanban,
+  Monitor
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,12 @@ const navigation = [
     href: '/projects',
     icon: FolderKanban,
     description: 'Project management'
+  },
+  {
+    name: 'Virtual Desktops',
+    href: '/virtual-desktops',
+    icon: Monitor,
+    description: 'Virtual desktop management'
   }
 ];
 

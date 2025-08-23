@@ -37,7 +37,7 @@ export function LoginPage() {
     try {
       await login(data);
       // Success toast and redirect are handled by auth store
-    } catch (error) {
+    } catch (error:any) {
       // Error toast is handled by auth store
       console.error("Login error:", error);
     }

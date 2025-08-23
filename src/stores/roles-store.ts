@@ -28,6 +28,7 @@ interface RolesState {
 
   fetchRoles: (page?: number, limit?: number) => Promise<void>;
   searchRoles: (filters: FilterParams) => Promise<void>;
+  searchRolesWithPagination: (filters: FilterParams, page: number, limit: number) => Promise<void>;
   getRoleById: (id: string) => Promise<Role | null>;
   createRole: (data: RoleFormData) => Promise<void>;
   updateRole: (name: string, data: UpdateRolePayload) => Promise<void>;
@@ -50,9 +51,12 @@ export const useRolesStore = create<RolesState>((set, get) => ({
   filters: {},
 
   fetchRoles: async (page = 1, limit = 10) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
-      const { filters } = get();
+      const { filters } = state;
       const response = await roleService.getRoles({ page, limit, ...filters });
       const result = response.data.result;
       set({
@@ -65,17 +69,22 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         },
         isLoading: false,
       });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to fetch roles";
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to fetch roles";
       set({ isLoading: false });
       toast.error(errorMessage);
+      throw error;
     }
   },
 
   searchRoles: async (filters: FilterParams) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
-      const response = await roleService.getRoles({ page: 1, limit: get().pagination.limit, ...filters });
+      const response = await roleService.getRoles({ page: 1, limit: state.pagination.limit, ...filters });
       const result = response.data.result;
       set({
         roles: result.data,
@@ -88,22 +97,56 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         filters,
         isLoading: false,
       });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to search roles";
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to search roles";
       set({ isLoading: false });
       toast.error(errorMessage);
+      throw error;
+    }
+  },
+
+  searchRolesWithPagination: async (filters: FilterParams, page: number, limit: number) => {
+    const state = get();
+    if (state.isLoading) return;
+    
+    try {
+      set({ isLoading: true });
+      const response = await roleService.getRoles({ page, limit, ...filters });
+      const result = response.data.result;
+      set({
+        roles: result.data,
+        pagination: {
+          page: result.page,
+          limit: result.size,
+          total: result.totalElements,
+          totalPages: result.totalPages,
+        },
+        filters,
+        isLoading: false,
+      });
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to search roles with pagination";
+      set({ isLoading: false });
+      toast.error(errorMessage);
+      throw error;
     }
   },
 
   getRoleById: async (id: string) => {
+    const state = get();
+    if (state.isLoading) return null;
+    
     try {
       set({ isLoading: true });
       const response = await roleService.getRole(id);
       const role = response.data.result;
       set({ selectedRole: role, isLoading: false });
       return role;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to fetch role";
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to fetch role";
       set({ isLoading: false });
       toast.error(errorMessage);
       return null;
@@ -111,15 +154,19 @@ export const useRolesStore = create<RolesState>((set, get) => ({
   },
 
   createRole: async (data: RoleFormData) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
       const response = await roleService.createRole(data);
       const newRole = response.data.result;
-      const { roles } = get();
+      const { roles } = state;
       set({ roles: [newRole, ...roles], isLoading: false });
       toast.success("Role created successfully");
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to create role";
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to create role";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;
@@ -127,11 +174,14 @@ export const useRolesStore = create<RolesState>((set, get) => ({
   },
 
   updateRole: async (name: string, data: UpdateRolePayload) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
       const response = await roleService.updateRole(name, data);
       const updatedRole = response.data.result;
-      const { roles, selectedRole } = get();
+      const { roles, selectedRole } = state;
       const updatedRoles = roles.map((r) => (r.name === name ? updatedRole : r));
       set({
         roles: updatedRoles,
@@ -139,8 +189,9 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         isLoading: false,
       });
       toast.success("Role updated successfully");
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to update role";
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to update role";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;
@@ -148,15 +199,23 @@ export const useRolesStore = create<RolesState>((set, get) => ({
   },
 
   deleteRole: async (name: string) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
       await roleService.deleteRole(name);
-      const { roles, selectedRole } = get();
+      const { roles, selectedRole } = state;
       const updatedRoles = roles.filter((r) => r.name !== name);
-      set({ roles: updatedRoles, selectedRole: selectedRole?.name === name ? null : selectedRole, isLoading: false });
+      set({ 
+        roles: updatedRoles, 
+        selectedRole: selectedRole?.name === name ? null : selectedRole, 
+        isLoading: false 
+      });
       toast.success("Role deleted successfully");
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to delete role";
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to delete role";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;

@@ -6,8 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { useRolesStore } from "@/stores/roles-store";
 import { usePermissionsStore } from "@/stores/permissions-store";
+import { useInitialFetch } from "@/hooks/useInitialFetch";
+import { useDebounce } from "@/hooks/useDebounce";
 import { Filter, Plus, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { createRoleColumns } from "./columns";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { MultiSelect } from "@/components/ui/multi-select";
 
 export default function RolesPage() {
-  const { roles, fetchRoles, deleteRole, isLoading, pagination, searchRoles, filters, setFilters, updateRole, createRole } = useRolesStore();
+  const { roles, fetchRoles, deleteRole, isLoading, pagination, searchRoles, searchRolesWithPagination, filters, setFilters, updateRole, createRole } = useRolesStore();
   const { permissions, fetchPermissions } = usePermissionsStore();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -32,22 +34,44 @@ export default function RolesPage() {
   });
   const { reset } = form;
 
-  useEffect(() => {
+  // Debounce search term to avoid excessive API calls
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
+
+  // Use custom hook to prevent duplicate API calls
+  const initialFetch = useInitialFetch(() => {
     fetchRoles(1, 10);
     fetchPermissions(1, 1000); // Fetch all permissions for the multi-select
-  }, [fetchRoles, fetchPermissions]);
+  });
 
-  const handleDelete = async (roleName: string) => {
+  useEffect(() => {
+    initialFetch();
+  }, [initialFetch]);
+
+  // Effect to handle debounced search
+  useEffect(() => {
+    // If search term is empty (including after clearing), fetch roles without filters
+    if (debouncedSearchTerm.trim() === '') {
+      fetchRoles(1, pagination.limit);
+      setFilters({});
+    } else {
+      // If search term exists, search with backend
+      const newFilters = { search: debouncedSearchTerm.trim() };
+      searchRoles(newFilters);
+    }
+  }, [debouncedSearchTerm, pagination.limit, fetchRoles, searchRoles, setFilters]);
+
+  const handleDelete = useCallback(async (roleName: string) => {
     try {
       await deleteRole(roleName);
       toast.success("Role deleted successfully");
       fetchRoles(pagination.page, pagination.limit);
     } catch (error) {
+      console.error("Error deleting role:", error);
       toast.error("Failed to delete role");
     }
-  };
+  }, [deleteRole, fetchRoles, pagination.page, pagination.limit]);
 
-  const onEdit = (role: any) => {
+  const onEdit = useCallback((role: any) => {
     setIsEdit(true);
     setEditingOriginalName(role.name);
     reset({ 
@@ -56,32 +80,64 @@ export default function RolesPage() {
       permissions: (role.permissions ?? []).map((p: any) => p.name) 
     });
     setOpen(true);
-  };
+  }, [reset]);
 
   const columns = createRoleColumns({ onDelete: handleDelete, onEdit });
 
-  const handleSearch = () => {
-    if (searchTerm.trim() === "") {
+  // Handle search input change with immediate response for empty values
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchTerm(value);
+    
+    // If user clears the search completely, immediately reset filters and fetch
+    if (value.trim() === '') {
+      setFilters({});
       fetchRoles(1, pagination.limit);
-      return;
     }
-    const newFilters = { ...filters, search: searchTerm };
-    searchRoles(newFilters);
-  };
+  }, [setFilters, fetchRoles, pagination.limit]);
 
-  const handleClearFilters = () => {
+  const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
     fetchRoles(1, pagination.limit);
-  };
+  }, [setFilters, fetchRoles, pagination.limit]);
 
-  const handlePageChange = (page: number) => {
-    fetchRoles(page, pagination.limit);
-  };
+  const handlePageChange = useCallback((page: number) => {
+    // When changing pages, maintain current search filters
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm.trim() };
+      searchRolesWithPagination(currentFilters, page, pagination.limit);
+    } else {
+      fetchRoles(page, pagination.limit);
+    }
+  }, [debouncedSearchTerm, pagination.limit, searchRolesWithPagination, fetchRoles]);
 
-  const handlePageSizeChange = (pageSize: number) => {
-    fetchRoles(1, pageSize);
-  };
+  const handlePageSizeChange = useCallback((pageSize: number) => {
+    // Reset to page 1 when changing page size
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm.trim() };
+      searchRolesWithPagination(currentFilters, 1, pageSize);
+    } else {
+      fetchRoles(1, pageSize);
+    }
+  }, [debouncedSearchTerm, searchRolesWithPagination, fetchRoles]);
+
+  const handleAddRole = useCallback(() => {
+    setIsEdit(false); 
+    setEditingOriginalName(null); 
+    reset(defaultValues); 
+    setOpen(true); 
+  }, [reset, defaultValues]);
+
+  const handleFormSubmit = useCallback(async (data: RoleFormData) => {
+    if (isEdit && editingOriginalName) {
+      // For update, send permission names directly
+      await updateRole(editingOriginalName, data);
+    } else {
+      await createRole(data);
+    }
+    setOpen(false);
+    fetchRoles(pagination.page, pagination.limit);
+  }, [isEdit, editingOriginalName, updateRole, createRole, fetchRoles, pagination.page, pagination.limit]);
 
   return (
     <MainLayout>
@@ -91,12 +147,7 @@ export default function RolesPage() {
             <h1 className="text-2xl font-bold text-gray-900">Roles</h1>
             <p className="text-gray-600">Manage system roles and permissions</p>
           </div>
-          <Button onClick={() => { 
-            setIsEdit(false); 
-            setEditingOriginalName(null); 
-            reset(defaultValues); 
-            setOpen(true); 
-          }}>
+          <Button onClick={handleAddRole}>
             <Plus className="h-4 w-4 mr-2" />
             Add Role
           </Button>
@@ -109,15 +160,21 @@ export default function RolesPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-row gap-4">
-              <div className="relative">
+              <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
                   placeholder="Search roles..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10"
                 />
+                {searchTerm && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <span className="text-xs text-gray-400">
+                      {debouncedSearchTerm !== searchTerm ? "Typing..." : "Searching..."}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <Button variant="outline" onClick={handleClearFilters}>
@@ -131,7 +188,12 @@ export default function RolesPage() {
         <Card>
           <CardHeader>
             <CardTitle>Roles ({pagination.total})</CardTitle>
-            <CardDescription>List of all system roles</CardDescription>
+            <CardDescription>
+              {debouncedSearchTerm.trim() !== '' 
+                ? `Search results for "${debouncedSearchTerm}"` 
+                : "List of all system roles"
+              }
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -164,16 +226,7 @@ export default function RolesPage() {
             </DialogHeader>
             <Form {...form}>
               <form
-                onSubmit={form.handleSubmit(async (data) => {
-                  if (isEdit && editingOriginalName) {
-                    // For update, send permission names directly
-                    await updateRole(editingOriginalName, data);
-                  } else {
-                    await createRole(data);
-                  }
-                  setOpen(false);
-                  fetchRoles(pagination.page, pagination.limit);
-                })}
+                onSubmit={form.handleSubmit(handleFormSubmit)}
                 className="space-y-4"
               >
                 <FormField

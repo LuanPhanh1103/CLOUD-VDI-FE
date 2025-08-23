@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Save, UserPlus } from 'lucide-react';
+import { ArrowLeft, Save, UserPlus, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,12 +10,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MainLayout } from '@/components/layout/main-layout';
 import { useUsersStore } from '@/stores/users-store';
-import { createUserSchema, type CreateUserFormData } from '@/lib/validations';
+import { createUserSchema, type CreateUserFormData, type CreateUserBackendData } from '@/lib/validations';
+import { roleService } from '@/lib/services/roleService';
+import { Role } from '@/types/role';
 import { toast } from 'sonner';
 
 export default function AddUserPage() {
   const navigate = useNavigate();
   const { createUser } = useUsersStore();
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
 
   const {
     register,
@@ -28,20 +34,41 @@ export default function AddUserPage() {
     defaultValues: {
       username: '',
       password: '',
+      confirmPassword: '',
       firstName: '',
       lastName: '',
       email: '',
       gender: 'MALE',
       age: '',
+      roles: [],
     }
   });
 
+  useEffect(() => {
+    const loadRoles = async () => {
+      try {
+        setIsLoadingRoles(true);
+        const response = await roleService.getRoles({ page: 1, limit: 100 });
+        setRoles(response.data.result.data || []);
+      } catch (error) {
+        console.error('Failed to load roles:', error);
+        toast.error('Failed to load roles');
+      } finally {
+        setIsLoadingRoles(false);
+      }
+    };
+
+    loadRoles();
+  }, []);
+
   const onSubmit = async (data: CreateUserFormData) => {
     try {
-      await createUser(data);
+      // Remove confirmPassword before sending to backend
+      const { confirmPassword, ...userData } = data;
+      await createUser(userData as CreateUserBackendData);
       toast.success('User created successfully');
       navigate('/users');
-    } catch (error) {
+    } catch (error:any) {
       toast.error('Failed to create user');
       console.error('Create user error:', error);
     }
@@ -139,15 +166,87 @@ export default function AddUserPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="password">Password *</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  {...register('password')}
-                  placeholder="Enter password"
-                  className={errors.password ? 'border-red-500' : ''}
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    {...register('password')}
+                    placeholder="Enter password"
+                    className={errors.password ? 'border-red-500 pr-10' : 'pr-10'}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
                 {errors.password && (
                   <p className="text-sm text-red-600">{errors.password.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password *</Label>
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    {...register('confirmPassword')}
+                    placeholder="Confirm password"
+                    className={errors.confirmPassword ? 'border-red-500 pr-10' : 'pr-10'}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                {errors.confirmPassword && (
+                  <p className="text-sm text-red-600">{errors.confirmPassword.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="roles">Role *</Label>
+                <Controller
+                  name="roles"
+                  control={control}
+                  render={({ field }) => (
+                    <Select 
+                      value={field.value?.[0] || ''} 
+                      onValueChange={(value) => field.onChange([value])}
+                    >
+                      <SelectTrigger className={`w-full ${errors.roles ? 'border-red-500' : ''}`}>
+                        <SelectValue placeholder={isLoadingRoles ? "Loading roles..." : "Select role"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roles.map((role) => (
+                          <SelectItem key={role.name} value={role.name}>
+                            {role.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                {errors.roles && (
+                  <p className="text-sm text-red-600">{errors.roles.message}</p>
                 )}
               </div>
 
@@ -191,8 +290,6 @@ export default function AddUserPage() {
                   )}
                 </div>
               </div>
-
-              
 
               <div className="flex justify-end space-x-3 pt-4">
                 <Button

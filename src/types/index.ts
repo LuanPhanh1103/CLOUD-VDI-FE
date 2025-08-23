@@ -23,6 +23,7 @@ export interface FilterParams {
   search?: string;
   status?: string;
   role?: string;
+  projectId?: string;
   dateFrom?: Date;
   dateTo?: Date;
 }

@@ -128,7 +128,7 @@ export default function EditProjectPage() {
           }));
           setSearchableUsers(searchResults);
         }
-      } catch (error) {
+      } catch (error:any) {
         console.error("Error searching users:", error);
         setSearchableUsers([]);
       } finally {
@@ -164,7 +164,7 @@ export default function EditProjectPage() {
                       await updateProject(id, data);
                       // Refresh project data to get updated information
                       await getProjectById(id);
-                    } catch (error) {
+                    } catch (error:any) {
                       // Error handling is already done in updateProject
                       console.error('Failed to update project:', error);
                     }
@@ -272,7 +272,7 @@ export default function EditProjectPage() {
                       });
                       // Clear search results
                       setSearchableUsers([]);
-                    } catch (error) {
+                    } catch (error:any) {
                       // Error handling is already done in addMember
                       console.error('Failed to add member:', error);
                     }
@@ -382,7 +382,7 @@ export default function EditProjectPage() {
                             await getProjectById(id);
                             // Clear search results
                             setSearchableUsers([]);
-                          } catch (error) {
+                          } catch (error:any) {
                             // Error handling is already done in removeMember
                             console.error('Failed to remove member:', error);
                           }

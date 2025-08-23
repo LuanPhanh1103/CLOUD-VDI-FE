@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Save, User, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,105 +10,86 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MainLayout } from '@/components/layout/main-layout';
 import { useUsersStore } from '@/stores/users-store';
+import { updateUserSchema, type UpdateUserFormData } from '@/lib/validations';
+import { roleService } from '@/lib/services/roleService';
+import { Role } from '@/types/role';
 import { toast } from 'sonner';
 
 export default function EditUserPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { getUserById, updateUser } = useUsersStore();
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
   
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    username: '',
-    email: '',
-    gender: '',
-    age: '',
-    phone: '',
-    address: ''
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+    reset
+  } = useForm<UpdateUserFormData>({
+    resolver: zodResolver(updateUserSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      gender: 'MALE',
+      age: '',
+      roles: [],
+    }
   });
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   useEffect(() => {
     const loadUser = async () => {
       if (!id) return;
       
       try {
-        setIsInitialLoading(true);
         const user = await getUserById(id);
         if (user) {
-          setFormData({
+          reset({
             firstName: user.firstName || '',
             lastName: user.lastName || '',
-            username: user.username || '',
             email: user.email || '',
-            gender: user.gender?.toLowerCase() || '',
+            gender: user.gender || 'MALE',
             age: user.age || '',
-            phone: '',
-            address: ''
+            roles: user.roles?.map(role => role.name) || [],
           });
         }
-      } catch (error) {
+      } catch (error:any) {
         toast.error('Failed to load user details');
         navigate('/users');
+      }
+    };
+
+    const loadRoles = async () => {
+      try {
+        setIsLoadingRoles(true);
+        const response = await roleService.getRoles({ page: 1, limit: 100 });
+        setRoles(response.data.result.data || []);
+      } catch (error) {
+        console.error('Failed to load roles:', error);
+        toast.error('Failed to load roles');
       } finally {
-        setIsInitialLoading(false);
+        setIsLoadingRoles(false);
       }
     };
 
     loadUser();
-  }, [id, getUserById, navigate]);
+    loadRoles();
+  }, [id, getUserById, navigate, reset]);
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
+  const onSubmit = async (data: UpdateUserFormData) => {
     if (!id) return;
-
-    setIsLoading(true);
     
     try {
-      const userData = {
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        username: formData.username,
-        email: formData.email,
-        gender: formData.gender as "MALE" | "FEMALE" | "OTHER",
-        age: formData.age,
-        phone: formData.phone,
-        address: formData.address
-      };
-
-      await updateUser(id, userData);
+      await updateUser(id, data);
       toast.success('User updated successfully');
       navigate('/users');
-    } catch (error) {
+    } catch (error:any) {
       toast.error('Failed to update user');
-    } finally {
-      setIsLoading(false);
     }
   };
-
-  if (isInitialLoading) {
-    return (
-      <MainLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="flex items-center space-x-2">
-            <Loader2 className="h-6 w-6 animate-spin" />
-            <span>Loading user details...</span>
-          </div>
-        </div>
-      </MainLayout>
-    );
-  }
 
   return (
     <MainLayout>
@@ -139,70 +122,100 @@ export default function EditUserPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* Personal Information */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">First Name *</Label>
                   <Input
                     id="firstName"
-                    value={formData.firstName}
-                    onChange={(e) => handleInputChange('firstName', e.target.value)}
+                    {...register('firstName')}
                     placeholder="Enter first name"
-                    required
+                    className={errors.firstName ? 'border-red-500' : ''}
                   />
+                  {errors.firstName && (
+                    <p className="text-sm text-red-600">{errors.firstName.message}</p>
+                  )}
                 </div>
                 
                 <div className="space-y-2">
                   <Label htmlFor="lastName">Last Name *</Label>
                   <Input
                     id="lastName"
-                    value={formData.lastName}
-                    onChange={(e) => handleInputChange('lastName', e.target.value)}
+                    {...register('lastName')}
                     placeholder="Enter last name"
-                    required
+                    className={errors.lastName ? 'border-red-500' : ''}
                   />
+                  {errors.lastName && (
+                    <p className="text-sm text-red-600">{errors.lastName.message}</p>
+                  )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="username">Username *</Label>
-                  <Input
-                    id="username"
-                    value={formData.username}
-                    onChange={(e) => handleInputChange('username', e.target.value)}
-                    placeholder="Enter username"
-                    required
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    placeholder="Enter email address"
-                    required
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email *</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  {...register('email')}
+                  placeholder="Enter email address"
+                  className={errors.email ? 'border-red-500' : ''}
+                />
+                {errors.email && (
+                  <p className="text-sm text-red-600">{errors.email.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="roles">Role</Label>
+                <Controller
+                  name="roles"
+                  control={control}
+                  render={({ field }) => (
+                    <Select 
+                      value={field.value?.[0] || ''} 
+                      onValueChange={(value) => field.onChange([value])}
+                    >
+                      <SelectTrigger className={`w-full ${errors.roles ? 'border-red-500' : ''}`}>
+                        <SelectValue placeholder={isLoadingRoles ? "Loading roles..." : "Select role"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roles.map((role) => (
+                          <SelectItem key={role.name} value={role.name}>
+                            {role.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                {errors.roles && (
+                  <p className="text-sm text-red-600">{errors.roles.message}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="gender">Gender</Label>
-                  <Select value={formData.gender} onValueChange={(value) => handleInputChange('gender', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select gender" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="male">Male</SelectItem>
-                      <SelectItem value="female">Female</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    name="gender"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className={`w-full ${errors.gender ? 'border-red-500' : ''}`}>
+                          <SelectValue placeholder="Select gender" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="MALE">Male</SelectItem>
+                          <SelectItem value="FEMALE">Female</SelectItem>
+                          <SelectItem value="OTHER">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.gender && (
+                    <p className="text-sm text-red-600">{errors.gender.message}</p>
+                  )}
                 </div>
                 
                 <div className="space-y-2">
@@ -210,33 +223,16 @@ export default function EditUserPage() {
                   <Input
                     id="age"
                     type="number"
-                    value={formData.age}
-                    onChange={(e) => handleInputChange('age', e.target.value)}
+                    {...register('age')}
                     placeholder="Enter age"
                     min="1"
                     max="120"
+                    className={errors.age ? 'border-red-500' : ''}
                   />
+                  {errors.age && (
+                    <p className="text-sm text-red-600">{errors.age.message}</p>
+                  )}
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange('phone', e.target.value)}
-                  placeholder="Enter phone number"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <Input
-                  id="address"
-                  value={formData.address}
-                  onChange={(e) => handleInputChange('address', e.target.value)}
-                  placeholder="Enter address"
-                />
               </div>
 
               {/* Action Buttons */}
@@ -245,13 +241,13 @@ export default function EditUserPage() {
                   type="button"
                   variant="outline"
                   onClick={() => navigate('/users')}
-                  disabled={isLoading}
+                  disabled={isSubmitting}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isLoading}>
+                <Button type="submit" disabled={isSubmitting}>
                   <Save className="h-4 w-4 mr-2" />
-                  {isLoading ? 'Saving...' : 'Save Changes'}
+                  {isSubmitting ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>
             </form>

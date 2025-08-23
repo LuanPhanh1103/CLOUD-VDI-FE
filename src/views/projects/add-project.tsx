@@ -53,7 +53,7 @@ export default function AddProjectPage() {
         }));
         setSearchableUsers(searchResults);
       }
-    } catch (error) {
+    } catch (error:any) {
       console.error('Error searching users:', error);
       setSearchableUsers([]);
     } finally {

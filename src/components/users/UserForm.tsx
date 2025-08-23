@@ -1,5 +1,5 @@
-import React from "react";
-import { useForm } from "react-hook-form";
+import React, { useState, useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreateUserFormData, UpdateUserFormData, createUserSchema, updateUserSchema } from "@/lib/validations";
 import { User } from "@/types/user";
+import { roleService } from "@/lib/services/roleService";
+import { Role } from "@/types/role";
+import { Eye, EyeOff } from "lucide-react";
 
 interface UserFormProps {
   user?: User;
@@ -17,49 +20,65 @@ interface UserFormProps {
   isLoading?: boolean;
 }
 
-const defaultRoles = [
-  { name: "User", description: "Standard user with basic permissions" },
-  { name: "Manager", description: "Manager with elevated permissions" },
-  { name: "Admin", description: "Administrator with full permissions" },
-];
-
 export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps) {
   const isEditing = !!user;
   const schema = isEditing ? updateUserSchema : createUserSchema;
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isValid },
     setValue,
     watch,
+    reset,
   } = useForm<CreateUserFormData | UpdateUserFormData>({
     resolver: zodResolver(schema),
     defaultValues: user ? {
-      username: user.username,
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
       gender: user.gender,
       age: user.age,
+      roles: user.roles?.map(role => role.name) || [],
     } : {
       username: "",
       password: "",
+      confirmPassword: "",
       firstName: "",
       lastName: "",
       email: "",
       gender: "MALE" as const,
       age: "",
+      roles: [],
     },
     mode: "onChange",
   });
 
-  
+  useEffect(() => {
+    const loadRoles = async () => {
+      try {
+        setIsLoadingRoles(true);
+        const response = await roleService.getRoles({ page: 1, limit: 100 });
+        setRoles(response.data.result.data || []);
+      } catch (error) {
+        console.error('Failed to load roles:', error);
+      } finally {
+        setIsLoadingRoles(false);
+      }
+    };
+
+    loadRoles();
+  }, []);
 
   const handleFormSubmit = async (data: CreateUserFormData | UpdateUserFormData) => {
     try {
       await onSubmit(data);
-    } catch (error) {
+    } catch (error:any) {
       // Error is handled by the parent component
       console.error("Form submission error:", error);
     }
@@ -86,6 +105,7 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                   id="firstName"
                   {...register("firstName")}
                   placeholder="Enter first name"
+                  className={errors.firstName ? 'border-red-500' : ''}
                 />
                 {errors.firstName && (
                   <p className="text-sm text-red-600">{errors.firstName.message}</p>
@@ -98,6 +118,7 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                   id="lastName"
                   {...register("lastName")}
                   placeholder="Enter last name"
+                  className={errors.lastName ? 'border-red-500' : ''}
                 />
                 {errors.lastName && (
                   <p className="text-sm text-red-600">{errors.lastName.message}</p>
@@ -105,17 +126,21 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="username">Username *</Label>
-              <Input
-                id="username"
-                {...register("username")}
-                placeholder="Enter username"
+            {/* Username field only for create mode */}
+            {!isEditing && (
+              <div className="space-y-2">
+                <Label htmlFor="username">Username *</Label>
+                <Input
+                  id="username"
+                  {...register("username")}
+                  placeholder="Enter username"
+                                  className={('username' in errors && errors.username) ? 'border-red-500' : ''}
               />
-              {errors.username && (
+              {'username' in errors && errors.username && (
                 <p className="text-sm text-red-600">{errors.username.message}</p>
               )}
-            </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="email">Email *</Label>
@@ -124,28 +149,60 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                 type="email"
                 {...register("email")}
                 placeholder="Enter email address"
+                className={errors.email ? 'border-red-500' : ''}
               />
               {errors.email && (
                 <p className="text-sm text-red-600">{errors.email.message}</p>
               )}
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="roles">Role *</Label>
+              <Controller
+                name="roles"
+                control={control}
+                render={({ field }) => (
+                  <Select 
+                    value={field.value?.[0] || ''} 
+                    onValueChange={(value) => field.onChange([value])}
+                  >
+                    <SelectTrigger className={`w-full ${errors.roles ? 'border-red-500' : ''}`}>
+                      <SelectValue placeholder={isLoadingRoles ? "Loading roles..." : "Select role"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roles.map((role) => (
+                        <SelectItem key={role.name} value={role.name}>
+                          {role.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.roles && (
+                <p className="text-sm text-red-600">{errors.roles.message}</p>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="gender">Gender *</Label>
-                <Select
-                  value={watch("gender")}
-                  onValueChange={(value) => setValue("gender", value as "MALE" | "FEMALE" | "OTHER")}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MALE">Male</SelectItem>
-                    <SelectItem value="FEMALE">Female</SelectItem>
-                    <SelectItem value="OTHER">Other</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Controller
+                  name="gender"
+                  control={control}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className={`w-full ${errors.gender ? 'border-red-500' : ''}`}>
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="MALE">Male</SelectItem>
+                        <SelectItem value="FEMALE">Female</SelectItem>
+                        <SelectItem value="OTHER">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
                 {errors.gender && (
                   <p className="text-sm text-red-600">{errors.gender.message}</p>
                 )}
@@ -157,6 +214,7 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
                   id="age"
                   {...register("age")}
                   placeholder="Enter age"
+                  className={errors.age ? 'border-red-500' : ''}
                 />
                 {errors.age && (
                   <p className="text-sm text-red-600">{errors.age.message}</p>
@@ -165,20 +223,67 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
             </div>
           </div>
 
-          {/* Password (create only) */}
+          {/* Password fields (create only) */}
           {!isEditing && (
-            <div className="space-y-2">
-              <Label htmlFor="password">Password *</Label>
-              <Input
-                id="password"
-                type="password"
-                {...register("password")}
-                placeholder="Enter password"
-              />
-              {"password" in errors && (
-                <p className="text-sm text-red-600">{(errors as any).password?.message}</p>
-              )}
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password *</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    {...register("password")}
+                    placeholder="Enter password"
+                    className={`${('password' in errors && errors.password) ? 'border-red-500' : ''} pr-10`}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                {'password' in errors && errors.password && (
+                  <p className="text-sm text-red-600">{errors.password.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password *</Label>
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    {...register("confirmPassword")}
+                    placeholder="Confirm password"
+                    className={`${('confirmPassword' in errors && errors.confirmPassword) ? 'border-red-500' : ''} pr-10`}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                {'confirmPassword' in errors && errors.confirmPassword && (
+                  <p className="text-sm text-red-600">{errors.confirmPassword.message}</p>
+                )}
+              </div>
+            </>
           )}
 
           {/* Form Actions */}

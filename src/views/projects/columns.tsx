@@ -18,6 +18,17 @@ export const createProjectColumns = ({
   {
     accessorKey: "name",
     header: "Name",
+    cell: ({ row }) => {
+      const project = row.original;
+      return (
+        <div className="flex flex-col">
+          <span className="font-medium text-gray-900">{project.name}</span>
+          {project.description && (
+            <span className="text-sm text-gray-500">{project.description}</span>
+          )}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "owner",

@@ -27,7 +27,7 @@ export function UserDialog({ open, onOpenChange, user, mode }: UserDialogProps) 
       }
       
       onOpenChange(false);
-    } catch (error) {
+    } catch (error:any) {
       // Error is already handled by the store
       console.error("Dialog submission error:", error);
     } finally {

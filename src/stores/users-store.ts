@@ -1,7 +1,7 @@
 "use client";
 
 import { userService } from "@/lib/services/userService";
-import { CreateUserFormData, UpdateUserFormData } from "@/lib/validations";
+import { CreateUserFormData, CreateUserBackendData, UpdateUserFormData } from "@/lib/validations";
 import { FilterParams } from "@/types";
 import { User } from "@/types/user";
 import { toast } from "sonner";
@@ -25,7 +25,7 @@ interface UsersState {
   searchUsers: (filters: FilterParams) => Promise<void>;
   searchUsersWithPagination: (filters: FilterParams, page: number, limit: number) => Promise<void>;
   getUserById: (id: string) => Promise<User | null>;
-  createUser: (data: CreateUserFormData) => Promise<void>;
+  createUser: (data: CreateUserBackendData) => Promise<void>;
   updateUser: (id: string, data: UpdateUserFormData) => Promise<void>;
   deleteUser: (id: string) => Promise<void>;
   setSelectedUser: (user: User | null) => void;
@@ -46,19 +46,20 @@ export const useUsersStore = create<UsersState>((set, get) => ({
   },
   filters: {},
 
-  // Actions
   fetchUsers: async (page = 1, limit = 10) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
 
-      const { filters } = get();
+      const { filters } = state;
       const response = await userService.getUsers({
         page,
         limit,
         ...filters,
       });
 
-      // Handle the API response structure
       const result = response.data.result;
 
       set({
@@ -71,21 +72,25 @@ export const useUsersStore = create<UsersState>((set, get) => ({
         },
         isLoading: false,
       });
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to fetch users";
+        error?.response?.data?.message || error?.message || "Failed to fetch users";
       set({ isLoading: false });
       toast.error(errorMessage);
+      throw error;
     }
   },
 
   searchUsers: async (filters: FilterParams) => {
+    const state = get();
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
 
       const response = await userService.getUsers({
         page: 1,
-        limit: get().pagination.limit,
+        limit: state.pagination.limit,
         ...filters,
       });
 
@@ -103,16 +108,21 @@ export const useUsersStore = create<UsersState>((set, get) => ({
         filters,
         isLoading: false,
       });
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to search users";
+         error?.response?.data?.message || error?.message || "Failed to search users";
       set({ isLoading: false });
       toast.error(errorMessage);
+      throw error;
     }
   },
 
   // New method to search users with pagination support
   searchUsersWithPagination: async (filters: FilterParams, page: number, limit: number) => {
+    const state = get();
+    // Prevent duplicate API calls if already loading
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
 
@@ -136,15 +146,20 @@ export const useUsersStore = create<UsersState>((set, get) => ({
         filters,
         isLoading: false,
       });
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to search users";
+         error?.response?.data?.message || error?.message || "Failed to search users";
       set({ isLoading: false });
       toast.error(errorMessage);
+      throw error;
     }
   },
 
   getUserById: async (id: string) => {
+    const state = get();
+    // Prevent duplicate API calls if already loading
+    if (state.isLoading) return null;
+    
     try {
       set({ isLoading: true });
 
@@ -153,9 +168,9 @@ export const useUsersStore = create<UsersState>((set, get) => ({
 
       set({ selectedUser: user, isLoading: false });
       return user;
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to fetch user";
+         error?.response?.data?.message || error?.message || "Failed to fetch user";
       set({ isLoading: false });
       toast.error(errorMessage);
       return null;
@@ -163,6 +178,10 @@ export const useUsersStore = create<UsersState>((set, get) => ({
   },
 
   createUser: async (data: CreateUserFormData) => {
+    const state = get();
+    // Prevent duplicate API calls if already loading
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
 
@@ -170,20 +189,24 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       const newUser = response.data.result;
 
       // Add new user to the list
-      const { users } = get();
+      const { users } = state;
       set({
         users: [newUser, ...users],
         isLoading: false,
       });
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to create user";
+         error?.response?.data?.message || error?.message || "Failed to create user";
       set({ isLoading: false });
       throw error;
     }
   },
 
   updateUser: async (id: string, data: UpdateUserFormData) => {
+    const state = get();
+    // Prevent duplicate API calls if already loading
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
 
@@ -191,7 +214,7 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       const updatedUser = response.data.result;
 
       // Update local state
-      const { users, selectedUser } = get();
+      const { users, selectedUser } = state;
       const updatedUsers = users.map((u) => (u.id === id ? updatedUser : u));
 
       set({
@@ -201,9 +224,9 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       });
 
       toast.success("User updated successfully");
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to update user";
+         error?.response?.data?.message || error?.message || "Failed to update user";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;
@@ -211,13 +234,17 @@ export const useUsersStore = create<UsersState>((set, get) => ({
   },
 
   deleteUser: async (id: string) => {
+    const state = get();
+    // Prevent duplicate API calls if already loading
+    if (state.isLoading) return;
+    
     try {
       set({ isLoading: true });
 
       await userService.deleteUser(id);
 
       // Remove user from local state
-      const { users, selectedUser } = get();
+      const { users, selectedUser } = state;
       const updatedUsers = users.filter((u) => u.id !== id);
 
       set({
@@ -227,9 +254,9 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       });
 
       toast.success("User deleted successfully");
-    } catch (error) {
+    } catch (error: any) {
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to delete user";
+         error?.response?.data?.message || error?.message || "Failed to delete user";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;

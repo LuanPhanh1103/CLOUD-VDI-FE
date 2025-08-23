@@ -5,22 +5,42 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useProjectsStore } from "@/stores/projects-store";
+import { useInitialFetch } from "@/hooks/useInitialFetch";
+import { useDebounce } from "@/hooks/useDebounce";
 import { Filter, Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { createProjectColumns } from "./columns";
 
 export default function ProjectsPage() {
-  const { projects, fetchProjects, deleteProject, isLoading, pagination, searchProjects, filters, setFilters } = useProjectsStore();
+  const { projects, fetchProjects, deleteProject, isLoading, pagination, searchProjects, searchProjectsWithPagination, filters, setFilters } = useProjectsStore();
   const [searchTerm, setSearchTerm] = useState("");
 
-  console.log(projects);
-  useEffect(() => {
-    fetchProjects(1, 10);
-  }, [fetchProjects]);
+  // Debounce search term to avoid excessive API calls
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
-  const handleDelete = async (id: string) => {
+  // Use custom hook to prevent duplicate API calls
+  const initialFetch = useInitialFetch(fetchProjects);
+
+  useEffect(() => {
+    initialFetch(1, 10);
+  }, [initialFetch]);
+
+  // Effect to handle debounced search
+  useEffect(() => {
+    // If search term is empty (including after clearing), fetch projects without filters
+    if (debouncedSearchTerm.trim() === '') {
+      fetchProjects(1, pagination.limit);
+      setFilters({});
+    } else {
+      // If search term exists, search with backend
+      const newFilters = { search: debouncedSearchTerm.trim() };
+      searchProjects(newFilters);
+    }
+  }, [debouncedSearchTerm, pagination.limit, fetchProjects, searchProjects, setFilters]);
+
+  const handleDelete = useCallback(async (id: string) => {
     try {
       await deleteProject(id);
       toast.success("Project deleted successfully");
@@ -28,32 +48,46 @@ export default function ProjectsPage() {
     } catch {
       toast.error("Failed to delete project");
     }
-  };
+  }, [deleteProject, fetchProjects, pagination.page, pagination.limit]);
 
   const columns = createProjectColumns({ onDelete: handleDelete });
 
-  const handleSearch = () => {
-    if (searchTerm.trim() === "") {
+  // Handle search input change with immediate response for empty values
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchTerm(value);
+    
+    // If user clears the search completely, immediately reset filters and fetch
+    if (value.trim() === '') {
+      setFilters({});
       fetchProjects(1, pagination.limit);
-      return;
     }
-    const newFilters = { ...filters, search: searchTerm };
-    searchProjects(newFilters);
-  };
+  }, [setFilters, fetchProjects, pagination.limit]);
 
-  const handleClearFilters = () => {
+  const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
     fetchProjects(1, pagination.limit);
-  };
+  }, [setFilters, fetchProjects, pagination.limit]);
 
-  const handlePageChange = (page: number) => {
-    fetchProjects(page, pagination.limit);
-  };
+  const handlePageChange = useCallback((page: number) => {
+    // When changing pages, maintain current search filters
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm.trim() };
+      searchProjectsWithPagination(currentFilters, page, pagination.limit);
+    } else {
+      fetchProjects(page, pagination.limit);
+    }
+  }, [debouncedSearchTerm, pagination.limit, searchProjectsWithPagination, fetchProjects]);
 
-  const handlePageSizeChange = (pageSize: number) => {
-    fetchProjects(1, pageSize);
-  };
+  const handlePageSizeChange = useCallback((pageSize: number) => {
+    // Reset to page 1 when changing page size
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm.trim() };
+      searchProjectsWithPagination(currentFilters, 1, pageSize);
+    } else {
+      fetchProjects(1, pageSize);
+    }
+  }, [debouncedSearchTerm, searchProjectsWithPagination, fetchProjects]);
 
   return (
     <MainLayout>
@@ -78,15 +112,21 @@ export default function ProjectsPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-row gap-4">
-              <div className="relative">
+              <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
                   placeholder="Search projects..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10"
                 />
+                {searchTerm && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <span className="text-xs text-gray-400">
+                      {debouncedSearchTerm !== searchTerm ? "Typing..." : "Searching..."}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <Button variant="outline" onClick={handleClearFilters}>
@@ -100,7 +140,12 @@ export default function ProjectsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Projects ({pagination.total})</CardTitle>
-            <CardDescription>List of all projects</CardDescription>
+            <CardDescription>
+              {debouncedSearchTerm.trim() !== '' 
+                ? `Search results for "${debouncedSearchTerm}"` 
+                : "List of all projects"
+              }
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (

@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { usePermissionsStore } from "@/stores/permissions-store";
+import { useInitialFetch } from "@/hooks/useInitialFetch";
+import { useDebounce } from "@/hooks/useDebounce";
 import { Filter, Plus, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { createPermissionColumns } from "./columns";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +18,7 @@ import { permissionSchema, type PermissionFormData } from "@/lib/validations";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 export default function PermissionsPage() {
-  const { permissions, fetchPermissions, deletePermission, isLoading, pagination, searchPermissions, filters, setFilters, updatePermission, createPermission } = usePermissionsStore();
+  const { permissions, fetchPermissions, deletePermission, isLoading, pagination, searchPermissions, searchPermissionsWithPagination, filters, setFilters, updatePermission, createPermission } = usePermissionsStore();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [open, setOpen] = useState(false);
@@ -29,51 +31,102 @@ export default function PermissionsPage() {
   });
   const { reset } = form;
 
-  useEffect(() => {
-    fetchPermissions(1, 10);
-  }, [fetchPermissions]);
+  // Debounce search term to avoid excessive API calls
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
-  const handleDelete = async (name: string) => {
+  // Use custom hook to prevent duplicate API calls
+  const initialFetch = useInitialFetch(fetchPermissions);
+
+  useEffect(() => {
+    initialFetch(1, 10);
+  }, [initialFetch]);
+
+  // Effect to handle debounced search
+  useEffect(() => {
+    // If search term is empty (including after clearing), fetch permissions without filters
+    if (debouncedSearchTerm.trim() === '') {
+      fetchPermissions(1, pagination.limit);
+      setFilters({});
+    } else {
+      // If search term exists, search with backend
+      const newFilters = { search: debouncedSearchTerm.trim() };
+      searchPermissions(newFilters);
+    }
+  }, [debouncedSearchTerm, pagination.limit, fetchPermissions, searchPermissions, setFilters]);
+
+  const handleDelete = useCallback(async (name: string) => {
     try {
       await deletePermission(name);
       toast.success("Permission deleted successfully");
       fetchPermissions(pagination.page, pagination.limit);
     } catch (error) {
+      console.error("Error deleting permission:", error);
       toast.error("Failed to delete permission");
     }
-  };
+  }, [deletePermission, fetchPermissions, pagination.page, pagination.limit]);
 
-  const onEdit = (permission: any) => {
+  const onEdit = useCallback((permission: any) => {
     setIsEdit(true);
     setEditingOriginalName(permission.name);
     reset({ name: permission.name, description: permission.description ?? "" });
     setOpen(true);
-  };
+  }, [reset]);
 
   const columns = createPermissionColumns({ onDelete: handleDelete, onEdit });
 
-  const handleSearch = () => {
-    if (searchTerm.trim() === "") {
+  // Handle search input change with immediate response for empty values
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchTerm(value);
+    
+    // If user clears the search completely, immediately reset filters and fetch
+    if (value.trim() === '') {
+      setFilters({});
       fetchPermissions(1, pagination.limit);
-      return;
     }
-    const newFilters = { ...filters, search: searchTerm };
-    searchPermissions(newFilters);
-  };
+  }, [setFilters, fetchPermissions, pagination.limit]);
 
-  const handleClearFilters = () => {
+  const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
     fetchPermissions(1, pagination.limit);
-  };
+  }, [setFilters, fetchPermissions, pagination.limit]);
 
-  const handlePageChange = (page: number) => {
-    fetchPermissions(page, pagination.limit);
-  };
+  const handlePageChange = useCallback((page: number) => {
+    // When changing pages, maintain current search filters
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm.trim() };
+      searchPermissionsWithPagination(currentFilters, page, pagination.limit);
+    } else {
+      fetchPermissions(page, pagination.limit);
+    }
+  }, [debouncedSearchTerm, pagination.limit, searchPermissionsWithPagination, fetchPermissions]);
 
-  const handlePageSizeChange = (pageSize: number) => {
-    fetchPermissions(1, pageSize);
-  };
+  const handlePageSizeChange = useCallback((pageSize: number) => {
+    // Reset to page 1 when changing page size
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm.trim() };
+      searchPermissionsWithPagination(currentFilters, 1, pageSize);
+    } else {
+      fetchPermissions(1, pageSize);
+    }
+  }, [debouncedSearchTerm, searchPermissionsWithPagination, fetchPermissions]);
+
+  const handleAddPermission = useCallback(() => { 
+    setIsEdit(false); 
+    setEditingOriginalName(null); 
+    reset(defaultValues); 
+    setOpen(true); 
+  }, [reset, defaultValues]);
+
+  const handleFormSubmit = useCallback(async (data: PermissionFormData) => {
+    if (isEdit && editingOriginalName) {
+      await updatePermission(editingOriginalName, data);
+    } else {
+      await createPermission(data);
+    }
+    setOpen(false);
+    fetchPermissions(pagination.page, pagination.limit);
+  }, [isEdit, editingOriginalName, updatePermission, createPermission, fetchPermissions, pagination.page, pagination.limit]);
 
   return (
     <MainLayout>
@@ -83,7 +136,7 @@ export default function PermissionsPage() {
             <h1 className="text-2xl font-bold text-gray-900">Permissions</h1>
             <p className="text-gray-600">Manage system permissions</p>
           </div>
-          <Button onClick={() => { setIsEdit(false); setEditingOriginalName(null); reset(defaultValues); setOpen(true); }}>
+          <Button onClick={handleAddPermission}>
             <Plus className="h-4 w-4 mr-2" />
             Add Permission
           </Button>
@@ -96,15 +149,21 @@ export default function PermissionsPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-row gap-4">
-              <div className="relative">
+              <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
                   placeholder="Search permissions..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10"
                 />
+                {searchTerm && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <span className="text-xs text-gray-400">
+                      {debouncedSearchTerm !== searchTerm ? "Typing..." : "Searching..."}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <Button variant="outline" onClick={handleClearFilters}>
@@ -118,7 +177,12 @@ export default function PermissionsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Permissions ({pagination.total})</CardTitle>
-            <CardDescription>List of all permissions</CardDescription>
+            <CardDescription>
+              {debouncedSearchTerm.trim() !== '' 
+                ? `Search results for "${debouncedSearchTerm}"` 
+                : "List of all permissions"
+              }
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -151,15 +215,7 @@ export default function PermissionsPage() {
             </DialogHeader>
             <Form {...form}>
               <form
-                onSubmit={form.handleSubmit(async (data) => {
-                if (isEdit && editingOriginalName) {
-                  await updatePermission(editingOriginalName, data);
-                } else {
-                  await createPermission(data);
-                }
-                setOpen(false);
-                fetchPermissions(pagination.page, pagination.limit);
-                })}
+                onSubmit={form.handleSubmit(handleFormSubmit)}
                 className="space-y-4"
               >
                 <FormField

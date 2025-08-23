@@ -12,8 +12,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { useUsersStore } from "@/stores/users-store";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useInitialFetch } from "@/hooks/useInitialFetch";
 import { Filter, Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { createColumns } from "./columns";
@@ -31,72 +32,85 @@ export default function UsersPage() {
     resetPagination,
     searchUsersWithPagination,
   } = useUsersStore();
-  console.log(pagination);
 
   const [searchTerm, setSearchTerm] = useState("");
   
   // Debounce search term to avoid excessive API calls
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
+  // Use custom hook to prevent duplicate API calls
+  const initialFetch = useInitialFetch(fetchUsers);
+
   useEffect(() => {
     // Only fetch on component mount, not on pagination changes
-    fetchUsers(1, 10);
-  }, [fetchUsers]);
+    initialFetch(1, 10);
+  }, [initialFetch]);
 
   // Effect to handle debounced search
   useEffect(() => {
+    // If search term is empty (including after clearing), fetch users without filters
     if (debouncedSearchTerm.trim() === '') {
-      // If search is empty, fetch users without filters
       fetchUsers(1, pagination.limit);
       setFilters({});
     } else {
       // If search term exists, search with backend
-      const newFilters = { search: debouncedSearchTerm };
+      const newFilters = { search: debouncedSearchTerm.trim() };
       searchUsers(newFilters);
     }
   }, [debouncedSearchTerm, pagination.limit, fetchUsers, searchUsers, setFilters]);
 
-  const handleDeleteUser = async (userId: string) => {
+  // Handle search input change with immediate response for empty values
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchTerm(value);
+    
+    // If user clears the search completely, immediately reset filters and fetch
+    if (value.trim() === '') {
+      setFilters({});
+      fetchUsers(1, pagination.limit);
+    }
+  }, [setFilters, fetchUsers, pagination.limit]);
+
+  const handleDeleteUser = useCallback(async (userId: string) => {
     try {
       await deleteUser(userId);
       toast.success("User deleted successfully");
       // Refresh current page after deletion
       fetchUsers(pagination.page, pagination.limit);
-    } catch (error) {
+    } catch (error:any) {
       toast.error("Failed to delete user");
     }
-  };
+  }, [deleteUser, fetchUsers, pagination.page, pagination.limit]);
 
   // Create columns with delete handler
   const columns = createColumns({ onDelete: handleDeleteUser });
 
-  const handleClearFilters = () => {
+  const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
     fetchUsers(1, pagination.limit);
-  };
+  }, [setFilters, fetchUsers, pagination.limit]);
 
   // Handle page change
-  const handlePageChange = (page: number) => {
+  const handlePageChange = useCallback((page: number) => {
     // When changing pages, maintain current search filters
     if (debouncedSearchTerm.trim() !== '') {
-      const currentFilters = { search: debouncedSearchTerm };
+      const currentFilters = { search: debouncedSearchTerm.trim() };
       searchUsersWithPagination(currentFilters, page, pagination.limit);
     } else {
       fetchUsers(page, pagination.limit);
     }
-  };
+  }, [debouncedSearchTerm, pagination.limit, searchUsersWithPagination, fetchUsers]);
 
   // Handle page size change
-  const handlePageSizeChange = (pageSize: number) => {
+  const handlePageSizeChange = useCallback((pageSize: number) => {
     // Reset to page 1 when changing page size
     if (debouncedSearchTerm.trim() !== '') {
-      const currentFilters = { search: debouncedSearchTerm };
+      const currentFilters = { search: debouncedSearchTerm.trim() };
       searchUsersWithPagination(currentFilters, 1, pageSize);
     } else {
       fetchUsers(1, pageSize);
     }
-  };
+  }, [debouncedSearchTerm, searchUsersWithPagination, fetchUsers]);
 
   return (
     <MainLayout>
@@ -130,7 +144,7 @@ export default function UsersPage() {
                 <Input
                   placeholder="Search users by name, email, or username..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10"
                 />
                 {searchTerm && (

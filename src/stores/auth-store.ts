@@ -28,10 +28,12 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       isLoading: false,
-      error: null,
       accessToken: null,
 
       login: async (credentials: LoginFormData) => {
+        const state = get();
+        if (state.isLoading) return;
+        
         try {
           set({ isLoading: true });
 
@@ -39,8 +41,6 @@ export const useAuthStore = create<AuthState>()(
             username: credentials.username,
             password: credentials.password,
           });
-
-          console.log(response);
 
           if (response.data.code === 1000 && response.data.result) {
             const {
@@ -73,10 +73,9 @@ export const useAuthStore = create<AuthState>()(
             throw new Error(errorMessage);
           }
         } catch (error: any) {
-          // Handle axios error
           const errorMessage =
-            error.response?.data?.message ||
-            error.message ||
+            error?.response?.data?.message ||
+            error?.message ||
             "Login failed. Please check your credentials.";
 
           set({
@@ -114,29 +113,37 @@ export const useAuthStore = create<AuthState>()(
       },
 
       checkAuth: async () => {
+        const state = get();
+        if (state.isLoading) return;
+        
         try {
-          const { accessToken } = get();
+          const { accessToken } = state;
           if (accessToken) {
+            set({ isLoading: true });
+            
             // Validate token by getting user profile
             const response = await authService.getProfile();
             if (response.data.code === 1000 && response.data.result) {
               set({
                 user: response.data.result,
                 isAuthenticated: true,
+                isLoading: false,
               });
             } else {
               set({
                 user: null,
                 isAuthenticated: false,
                 accessToken: null,
+                isLoading: false,
               });
             }
           }
-        } catch (error) {
+        } catch (error: any) {
           set({
             user: null,
             isAuthenticated: false,
             accessToken: null,
+            isLoading: false,
           });
         }
       },

@@ -95,7 +95,7 @@ export default function SettingsPage() {
     try {
       updateUser(profileData);
       toast.success('Profile updated successfully');
-    } catch (error) {
+    } catch (error:any) {
       toast.error('Failed to update profile');
     } finally {
       setIsLoading(false);
@@ -125,7 +125,7 @@ export default function SettingsPage() {
         showNewPassword: false,
         showConfirmPassword: false
       });
-    } catch (error) {
+    } catch (error:any) {
       toast.error('Failed to change password');
     } finally {
       setIsLoading(false);

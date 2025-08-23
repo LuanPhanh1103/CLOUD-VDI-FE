@@ -25,6 +25,9 @@ export const createUserSchema = z.object({
     .string()
     .min(1, "Password is required")
     .min(6, "Password must be at least 6 characters"),
+  confirmPassword: z
+    .string()
+    .min(1, "Please confirm your password"),
   firstName: z
     .string()
     .min(1, "First name is required")
@@ -36,7 +39,7 @@ export const createUserSchema = z.object({
     .min(2, "Last name must be at least 2 characters")
     .max(50, "Last name must be less than 50 characters"),
   email: z.email("Please enter a valid email address"),
-  gender: z.enum(["MALE", "FEMALE"]),
+  gender: z.enum(["MALE", "FEMALE", "OTHER"]),
   age: z
     .string()
     .min(1, "Age is required")
@@ -44,15 +47,19 @@ export const createUserSchema = z.object({
       const num = parseInt(val);
       return !isNaN(num) && num >= 1 && num <= 120;
     }, "Age must be between 1 and 120"),
+  roles: z.array(z.string()).min(1, "At least one role is required"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
 });
 
 export const updateUserSchema = z.object({
-  username: z.string().optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   email: z.email("Please enter a valid email address").optional(),
   gender: z.enum(["MALE", "FEMALE", "OTHER"]).optional(),
   age: z.string().optional(),
+  roles: z.array(z.string()).optional(),
 });
 
 // Permission validation schemas
@@ -85,6 +92,7 @@ export const validateUrl = (url: string) => {
 
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type CreateUserFormData = z.infer<typeof createUserSchema>;
+export type CreateUserBackendData = Omit<CreateUserFormData, 'confirmPassword'>;
 export type UpdateUserFormData = z.infer<typeof updateUserSchema>;
 export type PermissionFormData = z.infer<typeof permissionSchema>;
 export type RoleFormData = z.infer<typeof roleSchema>;
@@ -117,3 +125,18 @@ export const addProjectMemberSchema = z.object({
 export type CreateProjectFormData = z.infer<typeof createProjectSchema>;
 export type UpdateProjectFormData = z.infer<typeof updateProjectSchema>;
 export type AddProjectMemberFormData = z.infer<typeof addProjectMemberSchema>;
+
+// Virtual Desktop validation schemas
+export const updateVirtualDesktopSchema = z.object({
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(200, "Name must be less than 200 characters"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .min(6, "Password must be at least 6 characters"),
+  userId: z.string().min(1, "User is required"),
+});
+
+export type UpdateVirtualDesktopFormData = z.infer<typeof updateVirtualDesktopSchema>;

@@ -1,16 +1,27 @@
+import { Project } from "./project";
+import { User } from "./user";
+
 export interface VirtualDesktop {
   id: string;
   name: string;
-  ip: string;
+  ipLocal: string;
+  ipPublic: string;
   password: string;
   hasGPU: "YES" | "NO";
-  port: string;
+  portLocal: string;
+  portPublic: string;
   volumeType: string;
   volumeSize: string;
   idInstance: string;
-  userId: string | null;
-  projectId: string | null;
-  gpu: string;
+  user: User;
+  project: Project;
   ram: string;
   cpu: string;
+  gpu: string;
+}
+
+export interface UpdateVirtualDesktopFormData {
+  name: string;
+  password: string;
+  userId: string;
 }
