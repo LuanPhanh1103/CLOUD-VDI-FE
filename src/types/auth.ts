@@ -1,14 +1,14 @@
-import { Permission } from "./permission";
+import { User } from "./user";
 
-export interface LoginResponse  extends AuthUser {
+export interface LoginResponse extends User {
   token: string;
 }
 
-export interface AuthUser {
-  userId: string;
-  username: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  permissions: Permission[];
-}
+export const CORE_PERMISSIONS = {
+  ADMIN: 'admin',
+} as const;
+
+export type CorePermissionName = typeof CORE_PERMISSIONS[keyof typeof CORE_PERMISSIONS];
+
+// Generic permission type for dynamic permissions from API
+export type PermissionName = string;

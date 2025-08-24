@@ -1,41 +1,43 @@
 import { authService } from "@/lib/services/authService";
 import { LoginFormData } from "@/lib/validations";
-import { AuthUser } from "@/types";
+import { User } from "@/types";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 interface AuthState {
   // State
-  user: AuthUser | null;
+  user: User | null;
+  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  accessToken: string | null;
+  error: string | null;
 
   // Actions
   login: (credentials: LoginFormData) => Promise<void>;
   logout: (showMessage?: boolean) => void;
   setLoading: (loading: boolean) => void;
-  updateUser: (updates: Partial<AuthUser>) => void;
+  updateUser: (updates: Partial<User>) => void;
   checkAuth: () => Promise<void>;
-  setTokens: (accessToken: string) => void;
-  clearTokens: () => void;
+  setToken: (token: string) => void;
+  clearToken: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       user: null,
+      token: null,
       isAuthenticated: false,
       isLoading: false,
-      accessToken: null,
+      error: null,
 
       login: async (credentials: LoginFormData) => {
         const state = get();
         if (state.isLoading) return;
         
         try {
-          set({ isLoading: true });
+          set({ isLoading: true, error: null });
 
           const response = await authService.login({
             username: credentials.username,
@@ -43,31 +45,17 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (response.data.code === 1000 && response.data.result) {
-            const {
-              token,
-              userId,
-              username,
-              firstName,
-              lastName,
-              email,
-              permissions,
-            } = response.data.result;
+            const { token, ...userData } = response.data.result;
 
             set({
-              user: {
-                userId,
-                username,
-                firstName,
-                lastName,
-                email,
-                permissions,
-              },
-              accessToken: token,
+              user: userData,
+              token: token,
               isAuthenticated: true,
               isLoading: false,
+              error: null,
             });
 
-            toast.success(`Welcome back, ${username}!`);
+            toast.success(`Welcome back, ${userData.username}!`);
           } else {
             const errorMessage = "Login failed";
             throw new Error(errorMessage);
@@ -82,7 +70,8 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
             isAuthenticated: false,
             user: null,
-            accessToken: null,
+            token: null,
+            error: errorMessage,
           });
 
           toast.error(errorMessage);
@@ -94,7 +83,8 @@ export const useAuthStore = create<AuthState>()(
         set({
           user: null,
           isAuthenticated: false,
-          accessToken: null,
+          token: null,
+          error: null,
         });
         if (showMessage) {
           toast.success("You have been logged out successfully");
@@ -105,7 +95,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: loading });
       },
 
-      updateUser: (updates: Partial<AuthUser>) => {
+      updateUser: (updates: Partial<User>) => {
         const { user } = get();
         if (user) {
           set({ user: { ...user, ...updates } });
@@ -117,8 +107,8 @@ export const useAuthStore = create<AuthState>()(
         if (state.isLoading) return;
         
         try {
-          const { accessToken } = state;
-          if (accessToken) {
+          const { token } = state;
+          if (token) {
             set({ isLoading: true });
             
             // Validate token by getting user profile
@@ -128,13 +118,15 @@ export const useAuthStore = create<AuthState>()(
                 user: response.data.result,
                 isAuthenticated: true,
                 isLoading: false,
+                error: null,
               });
             } else {
               set({
                 user: null,
                 isAuthenticated: false,
-                accessToken: null,
+                token: null,
                 isLoading: false,
+                error: "Authentication failed",
               });
             }
           }
@@ -142,26 +134,27 @@ export const useAuthStore = create<AuthState>()(
           set({
             user: null,
             isAuthenticated: false,
-            accessToken: null,
+            token: null,
             isLoading: false,
+            error: "Authentication failed",
           });
         }
       },
 
-      setTokens: (accessToken: string) => {
-        set({ accessToken });
+      setToken: (token: string) => {
+        set({ token });
       },
 
-      clearTokens: () => {
-        set({ accessToken: null });
+      clearToken: () => {
+        set({ token: null });
       },
     }),
     {
       name: "auth-storage",
       partialize: (state) => ({
-        user: state.user ? state.user : null,
-        isAuthenticated: state.isAuthenticated ? state.isAuthenticated : false,
-        accessToken: state.accessToken ? state.accessToken : null,
+        user: state.user,
+        token: state.token,
+        isAuthenticated: state.isAuthenticated,
       }),
     }
   )

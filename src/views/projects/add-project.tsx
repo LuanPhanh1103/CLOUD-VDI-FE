@@ -1,4 +1,4 @@
-import { MainLayout } from "@/components/layout/main-layout";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -71,7 +71,7 @@ export default function AddProjectPage() {
   }, [fetchData]);
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Create Project</h1>
@@ -154,7 +154,7 @@ export default function AddProjectPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+    </>
   );
 }
 

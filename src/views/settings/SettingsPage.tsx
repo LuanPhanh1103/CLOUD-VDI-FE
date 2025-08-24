@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { MainLayout } from '@/components/layout/main-layout';
+
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from 'sonner';
 
@@ -140,7 +140,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div>
@@ -627,6 +627,6 @@ export default function SettingsPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </MainLayout>
+    </>
   );
 }

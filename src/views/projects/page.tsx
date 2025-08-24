@@ -1,6 +1,6 @@
 import { DataTable } from "@/components/common/data-table";
 import { Pagination } from "@/components/common/pagination";
-import { MainLayout } from "@/components/layout/main-layout";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -90,7 +90,7 @@ export default function ProjectsPage() {
   }, [debouncedSearchTerm, fetchData]);
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -171,7 +171,7 @@ export default function ProjectsPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+    </>
   );
 }
 

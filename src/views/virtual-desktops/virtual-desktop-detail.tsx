@@ -4,7 +4,7 @@ import { ArrowLeft, Edit, Monitor, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MainLayout } from '@/components/layout/main-layout';
+
 import { useVirtualDesktopsStore } from '@/stores/virtual-desktops-store';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -55,20 +55,20 @@ export default function VirtualDesktopDetailPage() {
 
   if (isLoading) {
     return (
-      <MainLayout>
+      <>
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="flex items-center space-x-2">
             <Loader2 className="h-6 w-6 animate-spin" />
             <span>Loading virtual desktop...</span>
           </div>
         </div>
-      </MainLayout>
+      </>
     );
   }
 
   if (!virtualDesktop) {
     return (
-      <MainLayout>
+      <>
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <p className="text-gray-500">Virtual desktop not found</p>
@@ -77,12 +77,12 @@ export default function VirtualDesktopDetailPage() {
             </Button>
           </div>
         </div>
-      </MainLayout>
+      </>
     );
   }
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -278,6 +278,6 @@ export default function VirtualDesktopDetailPage() {
           </Card>
         </div>
       </div>
-    </MainLayout>
+    </>
   );
 }

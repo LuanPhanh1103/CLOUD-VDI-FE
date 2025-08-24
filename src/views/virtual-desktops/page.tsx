@@ -1,6 +1,6 @@
 import { DataTable } from "@/components/common/data-table";
 import { Pagination } from "@/components/common/pagination";
-import { MainLayout } from "@/components/layout/main-layout";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -150,7 +150,7 @@ export default function VirtualDesktopsPage() {
   }, [debouncedSearchTerm, selectedProjectId, fetchData]);
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -246,6 +246,6 @@ export default function VirtualDesktopsPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+    </>
   );
 }

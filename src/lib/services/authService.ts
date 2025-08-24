@@ -1,10 +1,9 @@
-import axiosClient from "@/lib/services/axiosClient";
-import { ApiResponse, AuthUser, LoginResponse } from "@/types";
-import { LoginFormData } from "../validations";
+import { ApiResponse, User, LoginResponse } from "@/types";
+import axiosClient from "./axiosClient";
 
 export const authService = {
-  login: (data: LoginFormData) =>
+  login: (data: { username: string; password: string }) =>
     axiosClient.post<ApiResponse<LoginResponse>>("/auth/login", data),
 
-  getProfile: () => axiosClient.get<ApiResponse<AuthUser>>("/users/my-info"),
+  getProfile: () => axiosClient.get<ApiResponse<User>>("/users/my-info"),
 };

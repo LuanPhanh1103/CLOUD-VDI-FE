@@ -3,6 +3,11 @@ import { twMerge } from "tailwind-merge"
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
+import { 
+  PermissionName, 
+  CORE_PERMISSIONS,
+  User
+} from "@/types"
 
 // Extend dayjs with plugins
 dayjs.extend(relativeTime)
@@ -75,18 +80,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export function debounce<T extends (...args: any[]) => any>(
-  func: T,
-  wait: number
-): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout;
-
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
-  };
-}
-
 // Date formatting utilities using dayjs
 export function formatDate(date: Date | string | dayjs.Dayjs, format: string = 'MMM D, YYYY'): string {
   return dayjs(date).format(format);
@@ -120,3 +113,186 @@ export function isYesterday(date: Date | string | dayjs.Dayjs): boolean {
 export function removeTrailingSlash(url: string | undefined): string {
   return url ? url.replace(/\/+$/, "") : "";
 }
+
+// Permission checking utilities - working with dynamic permissions from API
+export const hasPermission = (user: User | null, permission: PermissionName): boolean => {
+  if (!user) return false;
+  
+  // Admin permission can do everything
+  if (user.roles?.some(role => role.permissions?.some(p => p.name === 'admin'))) return true;
+  
+  // Check if user has the specific permission through roles
+  return user.roles?.some(role => 
+    role.permissions?.some(p => p.name === permission)
+  ) || false;
+};
+
+export const hasAnyPermission = (user: User | null, permissions: PermissionName[]): boolean => {
+  if (!user) return false;
+  
+  // Admin permission can do everything
+  if (user.roles?.some(role => role.permissions?.some(p => p.name === 'admin'))) return true;
+  
+  // Check if user has any of the specified permissions through roles
+  return permissions.some(permission => 
+    user.roles?.some(role => 
+      role.permissions?.some(p => p.name === permission)
+    )
+  );
+};
+
+export const hasAllPermissions = (user: User | null, permissions: PermissionName[]): boolean => {
+  if (!user) return false;
+  
+  // Admin permission can do everything
+  if (user.roles?.some(role => role.permissions?.some(p => p.name === 'admin'))) return true;
+  
+  // Check if user has all of the specified permissions through roles
+  return permissions.every(permission => 
+    user.roles?.some(role => 
+      role.permissions?.some(p => p.name === permission)
+    )
+  );
+};
+
+export const isAdmin = (user: User | null): boolean => {
+  if (!user) return false;
+  
+  // Check if user has admin permission through any role
+  return user.roles?.some(role => 
+    role.permissions?.some(permission => permission.name === 'admin')
+  ) || false;
+};
+
+// Dynamic module-based permission checks - using permission patterns
+export const canManageModule = (user: User | null, moduleName: string): boolean => {
+  if (!user) return false;
+  
+  // Check if user has any role with the required module permission
+  return user.roles?.some(role => 
+    role.permissions?.some(permission => 
+      permission.name.toLowerCase().includes(moduleName.toLowerCase())
+    )
+  ) || false;
+};
+
+// Specific module checks using common patterns
+export const canManageUsers = (user: User | null): boolean => {
+  return canManageModule(user, 'user') || hasAnyPermission(user, ['user', 'users']);
+};
+
+export const canManageRoles = (user: User | null): boolean => {
+  return canManageModule(user, 'role') || hasAnyPermission(user, ['role', 'roles']);
+};
+
+export const canManageProjects = (user: User | null): boolean => {
+  return canManageModule(user, 'project') || hasAnyPermission(user, ['project', 'projects']);
+};
+
+export const canManageVirtualDesktops = (user: User | null): boolean => {
+  return canManageModule(user, 'virtual') || canManageModule(user, 'vdi') || hasAnyPermission(user, ['virtual', 'vdi', 'desktop']);
+};
+
+export const canManageOpenStack = (user: User | null): boolean => {
+  return canManageModule(user, 'openstack') || hasAnyPermission(user, ['openstack', 'instance', 'flavor', 'image']);
+};
+
+// Helper to get all permissions for a specific module
+export const getModulePermissions = (user: User | null, moduleName: string): PermissionName[] => {
+  if (!user) return [];
+  
+  const modulePermissions: PermissionName[] = [];
+  
+  user.roles?.forEach(role => {
+    role.permissions?.forEach(permission => {
+      if (permission.name.toLowerCase().includes(moduleName.toLowerCase())) {
+        modulePermissions.push(permission.name as PermissionName);
+      }
+    });
+  });
+  
+  return [...new Set(modulePermissions)]; // Remove duplicates
+};
+
+// Helper to check if user has specific action permission
+export const canPerformAction = (user: User | null, action: string, resource?: string): boolean => {
+  if (!user) return false;
+  
+  // Admin can perform any action
+  if (user.roles?.some(role => role.permissions?.some(p => p.name === 'admin'))) return true;
+  
+  if (resource) {
+    // Check for specific resource action (e.g., "create_user", "delete_project")
+    const specificPermission = `${action}_${resource}`;
+    if (hasPermission(user, specificPermission)) return true;
+  }
+  
+  // Check for general action permission (e.g., "create", "delete")
+  return hasPermission(user, action);
+};
+
+// Common action checks
+export const canCreate = (user: User | null, resource?: string): boolean => {
+  return canPerformAction(user, 'create', resource);
+};
+
+export const canRead = (user: User | null, resource?: string): boolean => {
+  return canPerformAction(user, 'get', resource) || canPerformAction(user, 'read', resource) || canPerformAction(user, 'view', resource);
+};
+
+export const canUpdate = (user: User | null, resource?: string): boolean => {
+  return canPerformAction(user, 'update', resource) || canPerformAction(user, 'edit', resource) || canPerformAction(user, 'modify', resource);
+};
+
+export const canDelete = (user: User | null, resource?: string): boolean => {
+  return canPerformAction(user, 'delete', resource) || canPerformAction(user, 'remove', resource);
+};
+
+// Helper functions for specific action permissions
+export const canViewUsers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['get_user', 'user', 'users']);
+};
+
+export const canCreateUsers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['create_user', 'user_create']);
+};
+
+export const canUpdateUsers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['update_user', 'user_update', 'user_edit']);
+};
+
+export const canDeleteUsers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['delete_user', 'user_delete', 'user_remove']);
+};
+
+export const canViewRoles = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['get_role', 'role', 'roles']);
+};
+
+export const canViewPermissions = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['get_permission', 'permission', 'permissions']);
+};
+
+export const canViewProjects = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['get_project', 'project', 'projects']);
+};
+
+export const canCreateProjects = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['create_project', 'project_create', 'project_add']);
+};
+
+export const canUpdateProjects = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['update_project', 'project_update', 'project_edit']);
+};
+
+export const canViewVirtualDesktops = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['get_virtualDesktop', 'virtual', 'vdi', 'desktop']);
+};
+
+export const canCreateVirtualDesktops = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['create_virtualDesktop', 'virtual_create', 'vdi_create']);
+};
+
+export const canUpdateVirtualDesktops = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['update_virtualDesktop', 'virtual_update', 'vdi_update']);
+};

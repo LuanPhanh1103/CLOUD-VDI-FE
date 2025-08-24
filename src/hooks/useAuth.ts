@@ -41,9 +41,16 @@ export function useAuth(requireAuth: boolean = true) {
     login,
     logout,
     // Helper functions
-    isAdmin: user?.permissions?.some(p => p.name === 'ADMIN') || false,
-    isSuperAdmin: user?.permissions?.some(p => p.name === 'SUPER_ADMIN') || false,
-    hasPermission: (permission: string) => user?.permissions?.some(p => p.name === permission) || false,
+    isAdmin: user?.roles?.some(role => 
+      role.permissions?.some(p => p.name === 'ADMIN')
+    ) || false,
+    isSuperAdmin: user?.roles?.some(role => 
+      role.permissions?.some(p => p.name === 'SUPER_ADMIN')
+    ) || false,
+    hasPermission: (permission: string) => 
+      user?.roles?.some(role => 
+        role.permissions?.some(p => p.name === permission)
+      ) || false,
   };
 }
 

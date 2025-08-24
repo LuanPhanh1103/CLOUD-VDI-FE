@@ -1,6 +1,5 @@
 import { DataTable } from "@/components/common/data-table";
 import { Pagination } from "@/components/common/pagination";
-import { MainLayout } from "@/components/layout/main-layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,9 +9,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { useUsersStore } from "@/stores/users-store";
 import { useDebounce } from "@/hooks/useDebounce";
-import { useInitialFetch, useOptimizedPagination } from "@/hooks/useInitialFetch";
+import {
+  useInitialFetch,
+  useOptimizedPagination,
+} from "@/hooks/useInitialFetch";
+import { useUsersStore } from "@/stores/users-store";
 import { Filter, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -32,18 +34,18 @@ export default function UsersPage() {
   } = useUsersStore();
 
   const [searchTerm, setSearchTerm] = useState("");
-  
+
   // Debounce search term to avoid excessive API calls
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   // Use custom hook to prevent duplicate API calls
   const initialFetch = useInitialFetch(fetchData);
-  
+
   // Use optimized pagination hook
   const {
     handlePageChange: optimizedPageChange,
     handlePageSizeChange: optimizedPageSizeChange,
-    handleSearch: optimizedSearch
+    handleSearch: optimizedSearch,
   } = useOptimizedPagination(fetchData);
 
   useEffect(() => {
@@ -54,32 +56,38 @@ export default function UsersPage() {
   // Effect to handle debounced search
   useEffect(() => {
     optimizedSearch(debouncedSearchTerm, pagination.limit);
-    if (debouncedSearchTerm.trim() === '') {
+    if (debouncedSearchTerm.trim() === "") {
       setFilters({});
     }
   }, [debouncedSearchTerm, optimizedSearch, setFilters]);
 
   // Handle search input change with immediate response for empty values
-  const handleSearchChange = useCallback((value: string) => {
-    setSearchTerm(value);
-    
-    // If user clears the search completely, immediately reset filters and fetch
-    if (value.trim() === '') {
-      setFilters({});
-      optimizedSearch('', pagination.limit);
-    }
-  }, [setFilters, optimizedSearch, pagination.limit]);
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchTerm(value);
 
-  const handleDeleteUser = useCallback(async (userId: string) => {
-    try {
-      await deleteUser(userId);
-      toast.success("User deleted successfully");
-      // Refresh current page after deletion
-      fetchData(pagination.page, pagination.limit);
-    } catch (error:any) {
-      toast.error("Failed to delete user");
-    }
-  }, [deleteUser, fetchData, pagination.page, pagination.limit]);
+      // If user clears the search completely, immediately reset filters and fetch
+      if (value.trim() === "") {
+        setFilters({});
+        optimizedSearch("", pagination.limit);
+      }
+    },
+    [setFilters, optimizedSearch, pagination.limit]
+  );
+
+  const handleDeleteUser = useCallback(
+    async (userId: string) => {
+      try {
+        await deleteUser(userId);
+        toast.success("User deleted successfully");
+        // Refresh current page after deletion
+        fetchData(pagination.page, pagination.limit);
+      } catch (error: any) {
+        toast.error("Failed to delete user");
+      }
+    },
+    [deleteUser, fetchData, pagination.page, pagination.limit]
+  );
 
   // Create columns with delete handler
   const columns = createColumns({ onDelete: handleDeleteUser });
@@ -87,21 +95,27 @@ export default function UsersPage() {
   const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
-    optimizedSearch('', pagination.limit);
+    optimizedSearch("", pagination.limit);
   }, [setFilters, optimizedSearch, pagination.limit]);
 
   // Handle page change
-  const handlePageChange = useCallback((page: number) => {
-    optimizedPageChange(page, pagination.limit, debouncedSearchTerm);
-  }, [optimizedPageChange, pagination.limit, debouncedSearchTerm]);
+  const handlePageChange = useCallback(
+    (page: number) => {
+      optimizedPageChange(page, pagination.limit, debouncedSearchTerm);
+    },
+    [optimizedPageChange, pagination.limit, debouncedSearchTerm]
+  );
 
   // Handle page size change
-  const handlePageSizeChange = useCallback((pageSize: number) => {
-    optimizedPageSizeChange(pageSize, debouncedSearchTerm);
-  }, [optimizedPageSizeChange, debouncedSearchTerm]);
+  const handlePageSizeChange = useCallback(
+    (pageSize: number) => {
+      optimizedPageSizeChange(pageSize, debouncedSearchTerm);
+    },
+    [optimizedPageSizeChange, debouncedSearchTerm]
+  );
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -138,7 +152,9 @@ export default function UsersPage() {
                 {searchTerm && (
                   <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                     <span className="text-xs text-gray-400">
-                      {debouncedSearchTerm !== searchTerm ? "Typing..." : "Searching..."}
+                      {debouncedSearchTerm !== searchTerm
+                        ? "Typing..."
+                        : "Searching..."}
                     </span>
                   </div>
                 )}
@@ -157,10 +173,9 @@ export default function UsersPage() {
           <CardHeader>
             <CardTitle>Users ({pagination.total})</CardTitle>
             <CardDescription>
-              {debouncedSearchTerm.trim() !== '' 
-                ? `Search results for "${debouncedSearchTerm}"` 
-                : "List of all registered users"
-              }
+              {debouncedSearchTerm.trim() !== ""
+                ? `Search results for "${debouncedSearchTerm}"`
+                : "List of all registered users"}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -189,6 +204,6 @@ export default function UsersPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+    </>
   );
 }

@@ -1,19 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Save, UserPlus, Eye, EyeOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MainLayout } from '@/components/layout/main-layout';
-import { useUsersStore } from '@/stores/users-store';
-import { createUserSchema, type CreateUserFormData, type CreateUserBackendData } from '@/lib/validations';
-import { roleService } from '@/lib/services/roleService';
-import { Role } from '@/types/role';
-import { toast } from 'sonner';
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { roleService } from "@/lib/services/roleService";
+import {
+  createUserSchema,
+  type CreateUserBackendData,
+  type CreateUserFormData,
+} from "@/lib/validations";
+import { useUsersStore } from "@/stores/users-store";
+import { Role } from "@/types/role";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft, Eye, EyeOff, Save, UserPlus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 export default function AddUserPage() {
   const navigate = useNavigate();
@@ -28,20 +43,20 @@ export default function AddUserPage() {
     handleSubmit,
     control,
     formState: { errors, isSubmitting },
-    reset
+    reset,
   } = useForm<CreateUserFormData>({
     resolver: zodResolver(createUserSchema),
     defaultValues: {
-      username: '',
-      password: '',
-      confirmPassword: '',
-      firstName: '',
-      lastName: '',
-      email: '',
-      gender: 'MALE',
-      age: '',
+      username: "",
+      password: "",
+      confirmPassword: "",
+      firstName: "",
+      lastName: "",
+      email: "",
+      gender: "MALE",
+      age: "",
       roles: [],
-    }
+    },
   });
 
   useEffect(() => {
@@ -51,8 +66,8 @@ export default function AddUserPage() {
         const response = await roleService.getRoles({ page: 1, limit: 100 });
         setRoles(response.data.result.data || []);
       } catch (error) {
-        console.error('Failed to load roles:', error);
-        toast.error('Failed to load roles');
+        console.error("Failed to load roles:", error);
+        toast.error("Failed to load roles");
       } finally {
         setIsLoadingRoles(false);
       }
@@ -66,23 +81,23 @@ export default function AddUserPage() {
       // Remove confirmPassword before sending to backend
       const { confirmPassword, ...userData } = data;
       await createUser(userData as CreateUserBackendData);
-      toast.success('User created successfully');
-      navigate('/users');
-    } catch (error:any) {
-      toast.error('Failed to create user');
-      console.error('Create user error:', error);
+      toast.success("User created successfully");
+      navigate("/users");
+    } catch (error: any) {
+      toast.error("Failed to create user");
+      console.error("Create user error:", error);
     }
   };
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center space-x-4">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={() => navigate('/users')}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/users")}
             className="p-2"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -112,12 +127,14 @@ export default function AddUserPage() {
                   <Label htmlFor="firstName">First Name *</Label>
                   <Input
                     id="firstName"
-                    {...register('firstName')}
+                    {...register("firstName")}
                     placeholder="Enter first name"
-                    className={errors.firstName ? 'border-red-500' : ''}
+                    className={errors.firstName ? "border-red-500" : ""}
                   />
                   {errors.firstName && (
-                    <p className="text-sm text-red-600">{errors.firstName.message}</p>
+                    <p className="text-sm text-red-600">
+                      {errors.firstName.message}
+                    </p>
                   )}
                 </div>
 
@@ -125,12 +142,14 @@ export default function AddUserPage() {
                   <Label htmlFor="lastName">Last Name *</Label>
                   <Input
                     id="lastName"
-                    {...register('lastName')}
+                    {...register("lastName")}
                     placeholder="Enter last name"
-                    className={errors.lastName ? 'border-red-500' : ''}
+                    className={errors.lastName ? "border-red-500" : ""}
                   />
                   {errors.lastName && (
-                    <p className="text-sm text-red-600">{errors.lastName.message}</p>
+                    <p className="text-sm text-red-600">
+                      {errors.lastName.message}
+                    </p>
                   )}
                 </div>
               </div>
@@ -140,12 +159,14 @@ export default function AddUserPage() {
                   <Label htmlFor="username">Username *</Label>
                   <Input
                     id="username"
-                    {...register('username')}
+                    {...register("username")}
                     placeholder="Enter username"
-                    className={errors.username ? 'border-red-500' : ''}
+                    className={errors.username ? "border-red-500" : ""}
                   />
                   {errors.username && (
-                    <p className="text-sm text-red-600">{errors.username.message}</p>
+                    <p className="text-sm text-red-600">
+                      {errors.username.message}
+                    </p>
                   )}
                 </div>
 
@@ -154,12 +175,14 @@ export default function AddUserPage() {
                   <Input
                     id="email"
                     type="email"
-                    {...register('email')}
+                    {...register("email")}
                     placeholder="Enter email address"
-                    className={errors.email ? 'border-red-500' : ''}
+                    className={errors.email ? "border-red-500" : ""}
                   />
                   {errors.email && (
-                    <p className="text-sm text-red-600">{errors.email.message}</p>
+                    <p className="text-sm text-red-600">
+                      {errors.email.message}
+                    </p>
                   )}
                 </div>
               </div>
@@ -169,10 +192,12 @@ export default function AddUserPage() {
                 <div className="relative">
                   <Input
                     id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    {...register('password')}
+                    type={showPassword ? "text" : "password"}
+                    {...register("password")}
                     placeholder="Enter password"
-                    className={errors.password ? 'border-red-500 pr-10' : 'pr-10'}
+                    className={
+                      errors.password ? "border-red-500 pr-10" : "pr-10"
+                    }
                   />
                   <Button
                     type="button"
@@ -189,7 +214,9 @@ export default function AddUserPage() {
                   </Button>
                 </div>
                 {errors.password && (
-                  <p className="text-sm text-red-600">{errors.password.message}</p>
+                  <p className="text-sm text-red-600">
+                    {errors.password.message}
+                  </p>
                 )}
               </div>
 
@@ -198,10 +225,12 @@ export default function AddUserPage() {
                 <div className="relative">
                   <Input
                     id="confirmPassword"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    {...register('confirmPassword')}
+                    type={showConfirmPassword ? "text" : "password"}
+                    {...register("confirmPassword")}
                     placeholder="Confirm password"
-                    className={errors.confirmPassword ? 'border-red-500 pr-10' : 'pr-10'}
+                    className={
+                      errors.confirmPassword ? "border-red-500 pr-10" : "pr-10"
+                    }
                   />
                   <Button
                     type="button"
@@ -218,7 +247,9 @@ export default function AddUserPage() {
                   </Button>
                 </div>
                 {errors.confirmPassword && (
-                  <p className="text-sm text-red-600">{errors.confirmPassword.message}</p>
+                  <p className="text-sm text-red-600">
+                    {errors.confirmPassword.message}
+                  </p>
                 )}
               </div>
 
@@ -228,12 +259,20 @@ export default function AddUserPage() {
                   name="roles"
                   control={control}
                   render={({ field }) => (
-                    <Select 
-                      value={field.value?.[0] || ''} 
+                    <Select
+                      value={field.value?.[0] || ""}
                       onValueChange={(value) => field.onChange([value])}
                     >
-                      <SelectTrigger className={`w-full ${errors.roles ? 'border-red-500' : ''}`}>
-                        <SelectValue placeholder={isLoadingRoles ? "Loading roles..." : "Select role"} />
+                      <SelectTrigger
+                        className={`w-full ${
+                          errors.roles ? "border-red-500" : ""
+                        }`}
+                      >
+                        <SelectValue
+                          placeholder={
+                            isLoadingRoles ? "Loading roles..." : "Select role"
+                          }
+                        />
                       </SelectTrigger>
                       <SelectContent>
                         {roles.map((role) => (
@@ -257,8 +296,15 @@ export default function AddUserPage() {
                     name="gender"
                     control={control}
                     render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className={`w-full ${errors.gender ? 'border-red-500' : ''}`}>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger
+                          className={`w-full ${
+                            errors.gender ? "border-red-500" : ""
+                          }`}
+                        >
                           <SelectValue placeholder="Select gender" />
                         </SelectTrigger>
                         <SelectContent>
@@ -270,7 +316,9 @@ export default function AddUserPage() {
                     )}
                   />
                   {errors.gender && (
-                    <p className="text-sm text-red-600">{errors.gender.message}</p>
+                    <p className="text-sm text-red-600">
+                      {errors.gender.message}
+                    </p>
                   )}
                 </div>
 
@@ -279,11 +327,11 @@ export default function AddUserPage() {
                   <Input
                     id="age"
                     type="number"
-                    {...register('age')}
+                    {...register("age")}
                     placeholder="Enter age"
                     min="1"
                     max="120"
-                    className={errors.age ? 'border-red-500' : ''}
+                    className={errors.age ? "border-red-500" : ""}
                   />
                   {errors.age && (
                     <p className="text-sm text-red-600">{errors.age.message}</p>
@@ -295,20 +343,20 @@ export default function AddUserPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate('/users')}
+                  onClick={() => navigate("/users")}
                   disabled={isSubmitting}
                 >
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
                   <Save className="h-4 w-4 mr-2" />
-                  {isSubmitting ? 'Creating...' : 'Create User'}
+                  {isSubmitting ? "Creating..." : "Create User"}
                 </Button>
               </div>
             </form>
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+    </>
   );
 }

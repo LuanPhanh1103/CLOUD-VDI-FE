@@ -14,8 +14,10 @@ import EditUserPage from "./views/users/edit-user";
 import RolesPage from "./views/roles/page";
 import PermissionsPage from "./views/permissions/page";
 import SettingsPage from "./views/settings/SettingsPage";
-import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { ProtectedAppLayout } from "./components/layout/protected-app-layout";
 import { AuthRedirect } from "./components/auth/AuthRedirect";
+import { RequireAnyPermissionRoute } from "./components/common/permission-route";
+import { AccessDenied } from "./components/common/access-denied";
 import "./index.css";
 import ProjectsPage from "./views/projects/page";
 import AddProjectPage from "./views/projects/add-project";
@@ -36,119 +38,42 @@ function App() {
 
             {/* Auth routes */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/access-denied" element={<AccessDenied />} />
 
-            {/* Protected routes */}
+            {/* Protected routes - wrapped in ProtectedAppLayout */}
             <Route
-              path="/dashboard"
+              path="/*"
               element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/users"
-              element={
-                <ProtectedRoute>
-                  <UsersPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/users/add"
-              element={
-                <ProtectedRoute>
-                  <AddUserPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/users/:id/edit"
-              element={
-                <ProtectedRoute>
-                  <EditUserPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute>
-                  <SettingsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/roles"
-              element={
-                <ProtectedRoute>
-                  <RolesPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/permissions"
-              element={
-                <ProtectedRoute>
-                  <PermissionsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/projects"
-              element={
-                <ProtectedRoute>
-                  <ProjectsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/projects/add"
-              element={
-                <ProtectedRoute>
-                  <AddProjectPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/projects/:id/edit"
-              element={
-                <ProtectedRoute>
-                  <EditProjectPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/virtual-desktops"
-              element={
-                <ProtectedRoute>
-                  <VirtualDesktopsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/virtual-desktops/:id"
-              element={
-                <ProtectedRoute>
-                  <VirtualDesktopDetailPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/virtual-desktops/:id/edit"
-              element={
-                <ProtectedRoute>
-                  <EditVirtualDesktopPage />
-                </ProtectedRoute>
+                <ProtectedAppLayout>
+                  <Routes>
+                    <Route 
+                      path="/dashboard" 
+                      element={
+                        <RequireAnyPermissionRoute 
+                          permissions={["view_dashboard", "get_dashboard"]}
+                          redirectTo="/"
+                        >
+                          <DashboardPage />
+                        </RequireAnyPermissionRoute>
+                      } 
+                    />
+                    <Route path="/users" element={<UsersPage />} />
+                    <Route path="/users/add" element={<AddUserPage />} />
+                    <Route path="/users/:id/edit" element={<EditUserPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/roles" element={<RolesPage />} />
+                    <Route path="/permissions" element={<PermissionsPage />} />
+                    <Route path="/projects" element={<ProjectsPage />} />
+                    <Route path="/projects/add" element={<AddProjectPage />} />
+                    <Route path="/projects/:id/edit" element={<EditProjectPage />} />
+                    <Route path="/virtual-desktops" element={<VirtualDesktopsPage />} />
+                    <Route path="/virtual-desktops/:id" element={<VirtualDesktopDetailPage />} />
+                    <Route path="/virtual-desktops/:id/edit" element={<EditVirtualDesktopPage />} />
+                    
+                    {/* Catch all route for protected area */}
+                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                  </Routes>
+                </ProtectedAppLayout>
               }
             />
 

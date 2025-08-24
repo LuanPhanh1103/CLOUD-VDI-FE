@@ -1,6 +1,6 @@
 import { DataTable } from "@/components/common/data-table";
 import { Pagination } from "@/components/common/pagination";
-import { MainLayout } from "@/components/layout/main-layout";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -140,7 +140,7 @@ export default function RolesPage() {
   }, [isEdit, editingOriginalName, updateRole, createRole, fetchData, pagination.page, pagination.limit]);
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -288,7 +288,7 @@ export default function RolesPage() {
           </DialogContent>
         </Dialog>
       </div>
-    </MainLayout>
+    </>
   );
 }
 

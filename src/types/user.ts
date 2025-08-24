@@ -2,8 +2,6 @@ import { Permission } from "./permission";
 import { Role } from "./role";
 import { VirtualDesktop } from "./vitural-desktop";
 
-
-
 export interface User {
   id: string;
   username: string;

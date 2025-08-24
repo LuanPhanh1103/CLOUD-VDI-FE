@@ -1,30 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
-import {
-  Monitor,
-  Users,
-  Server,
-  Activity,
-  TrendingUp,
-  AlertTriangle,
-  Cpu,
-  MemoryStick,
-  HardDrive,
-  Network,
-  Power,
-  Clock,
-  Eye,
-  Play,
-  Pause,
-  Square,
-  Settings,
-  BarChart3,
-  Zap,
-  Shield,
-  Database,
-  Globe,
-  Plus,
-} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -32,14 +7,31 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MainLayout } from "@/components/layout/main-layout";
-import { useUsersStore } from "@/stores/users-store";
 import { useInitialFetch } from "@/hooks/useInitialFetch";
+import { useUsersStore } from "@/stores/users-store";
 import { VirtualDesktop } from "@/types/vitural-desktop";
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Clock,
+  Cpu,
+  Eye,
+  Globe,
+  HardDrive,
+  MemoryStick,
+  Monitor,
+  Network,
+  Plus,
+  Settings,
+  Shield,
+  TrendingUp,
+  Users,
+  Zap
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
 export function DashboardPage() {
   const { users, fetchData } = useUsersStore();
@@ -93,7 +85,15 @@ export function DashboardPage() {
   ];
 
   // Helper function to create mock user
-  const createMockUser = (id: string, firstName: string, lastName: string, email: string, username: string, gender: "MALE" | "FEMALE", age: string) => ({
+  const createMockUser = (
+    id: string,
+    firstName: string,
+    lastName: string,
+    email: string,
+    username: string,
+    gender: "MALE" | "FEMALE",
+    age: string
+  ) => ({
     id,
     firstName,
     lastName,
@@ -102,16 +102,21 @@ export function DashboardPage() {
     gender,
     age,
     roles: [],
-    virtualDesktops: []
+    virtualDesktops: [],
   });
 
   // Helper function to create mock project
-  const createMockProject = (id: string, name: string, description: string, owner: any) => ({
+  const createMockProject = (
+    id: string,
+    name: string,
+    description: string,
+    owner: any
+  ) => ({
     id,
     name,
     description,
     owner,
-    members: []
+    members: [],
   });
 
   // Mock Virtual Desktop Data
@@ -128,8 +133,29 @@ export function DashboardPage() {
       volumeType: "SSD",
       volumeSize: "100GB",
       idInstance: "i-1234567890abcdef0",
-      user: createMockUser("user1", "John", "Doe", "john.doe@example.com", "johndoe", "MALE", "30"),
-      project: createMockProject("proj-001", "Project Alpha", "Development project", createMockUser("user1", "John", "Doe", "john.doe@example.com", "johndoe", "MALE", "30")),
+      user: createMockUser(
+        "user1",
+        "John",
+        "Doe",
+        "john.doe@example.com",
+        "johndoe",
+        "MALE",
+        "30"
+      ),
+      project: createMockProject(
+        "proj-001",
+        "Project Alpha",
+        "Development project",
+        createMockUser(
+          "user1",
+          "John",
+          "Doe",
+          "john.doe@example.com",
+          "johndoe",
+          "MALE",
+          "30"
+        )
+      ),
       gpu: "NVIDIA T4",
       ram: "16GB",
       cpu: "4 vCPU",
@@ -146,8 +172,29 @@ export function DashboardPage() {
       volumeType: "SSD",
       volumeSize: "80GB",
       idInstance: "i-1234567890abcdef1",
-      user: createMockUser("user2", "Jane", "Smith", "jane.smith@example.com", "janesmith", "FEMALE", "28"),
-      project: createMockProject("proj-001", "Project Alpha", "Development project", createMockUser("user1", "John", "Doe", "john.doe@example.com", "johndoe", "MALE", "30")),
+      user: createMockUser(
+        "user2",
+        "Jane",
+        "Smith",
+        "jane.smith@example.com",
+        "janesmith",
+        "FEMALE",
+        "28"
+      ),
+      project: createMockProject(
+        "proj-001",
+        "Project Alpha",
+        "Development project",
+        createMockUser(
+          "user1",
+          "John",
+          "Doe",
+          "john.doe@example.com",
+          "johndoe",
+          "MALE",
+          "30"
+        )
+      ),
       gpu: "None",
       ram: "8GB",
       cpu: "2 vCPU",
@@ -164,8 +211,29 @@ export function DashboardPage() {
       volumeType: "SSD",
       volumeSize: "200GB",
       idInstance: "i-1234567890abcdef2",
-      user: createMockUser("user3", "Bob", "Johnson", "bob.johnson@example.com", "bobjohnson", "MALE", "35"),
-      project: createMockProject("proj-002", "Project Beta", "Testing project", createMockUser("user2", "Jane", "Smith", "jane.smith@example.com", "janesmith", "FEMALE", "28")),
+      user: createMockUser(
+        "user3",
+        "Bob",
+        "Johnson",
+        "bob.johnson@example.com",
+        "bobjohnson",
+        "MALE",
+        "35"
+      ),
+      project: createMockProject(
+        "proj-002",
+        "Project Beta",
+        "Testing project",
+        createMockUser(
+          "user2",
+          "Jane",
+          "Smith",
+          "jane.smith@example.com",
+          "janesmith",
+          "FEMALE",
+          "28"
+        )
+      ),
       gpu: "NVIDIA V100",
       ram: "32GB",
       cpu: "8 vCPU",
@@ -182,8 +250,29 @@ export function DashboardPage() {
       volumeType: "HDD",
       volumeSize: "60GB",
       idInstance: "i-1234567890abcdef3",
-      user: createMockUser("user4", "Alice", "Brown", "alice.brown@example.com", "alicebrown", "FEMALE", "26"),
-      project: createMockProject("proj-003", "Project Gamma", "Production project", createMockUser("user3", "Bob", "Johnson", "bob.johnson@example.com", "bobjohnson", "MALE", "35")),
+      user: createMockUser(
+        "user4",
+        "Alice",
+        "Brown",
+        "alice.brown@example.com",
+        "alicebrown",
+        "FEMALE",
+        "26"
+      ),
+      project: createMockProject(
+        "proj-003",
+        "Project Gamma",
+        "Production project",
+        createMockUser(
+          "user3",
+          "Bob",
+          "Johnson",
+          "bob.johnson@example.com",
+          "bobjohnson",
+          "MALE",
+          "35"
+        )
+      ),
       gpu: "None",
       ram: "4GB",
       cpu: "1 vCPU",
@@ -200,8 +289,29 @@ export function DashboardPage() {
       volumeType: "SSD",
       volumeSize: "150GB",
       idInstance: "i-1234567890abcdef4",
-      user: createMockUser("user5", "Charlie", "Wilson", "charlie.wilson@example.com", "charliewilson", "MALE", "32"),
-      project: createMockProject("proj-003", "Project Gamma", "Production project", createMockUser("user3", "Bob", "Johnson", "bob.johnson@example.com", "bobjohnson", "MALE", "35")),
+      user: createMockUser(
+        "user5",
+        "Charlie",
+        "Wilson",
+        "charlie.wilson@example.com",
+        "charliewilson",
+        "MALE",
+        "32"
+      ),
+      project: createMockProject(
+        "proj-003",
+        "Project Gamma",
+        "Production project",
+        createMockUser(
+          "user3",
+          "Bob",
+          "Johnson",
+          "bob.johnson@example.com",
+          "bobjohnson",
+          "MALE",
+          "35"
+        )
+      ),
       gpu: "NVIDIA T4",
       ram: "16GB",
       cpu: "4 vCPU",
@@ -298,7 +408,7 @@ export function DashboardPage() {
   };
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex justify-between items-start">
@@ -900,6 +1010,6 @@ export function DashboardPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </MainLayout>
+    </>
   );
 }

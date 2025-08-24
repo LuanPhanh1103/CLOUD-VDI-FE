@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MainLayout } from '@/components/layout/main-layout';
+
 import { useUsersStore } from '@/stores/users-store';
 import { updateUserSchema, type UpdateUserFormData } from '@/lib/validations';
 import { roleService } from '@/lib/services/roleService';
@@ -92,7 +92,7 @@ export default function EditUserPage() {
   };
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center space-x-4">
@@ -254,6 +254,6 @@ export default function EditUserPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+    </>
   );
 }

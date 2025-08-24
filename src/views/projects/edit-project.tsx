@@ -1,4 +1,4 @@
-import { MainLayout } from "@/components/layout/main-layout";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -141,7 +141,7 @@ export default function EditProjectPage() {
   if (!id) return null;
 
   return (
-    <MainLayout>
+    <>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Edit Project</h1>
@@ -399,6 +399,6 @@ export default function EditProjectPage() {
           </Card>
         </div>
       </div>
-    </MainLayout>
+    </>
   );
 }
