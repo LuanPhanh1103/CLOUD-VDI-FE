@@ -49,16 +49,7 @@ export const useVirtualDesktopsStore = create<VirtualDesktopsState>(
       const state = get();
       if (state.isLoading) return;
       
-      // Use provided filters or current state filters
       const currentFilters = filters || state.filters;
-      
-      // Prevent duplicate API calls with same parameters
-      if (state.pagination.page === page && 
-          state.pagination.limit === limit && 
-          deepEqual(state.filters, currentFilters) && 
-          state.virtualDesktops.length > 0) {
-        return;
-      }
       
       try {
         set({ isLoading: true });

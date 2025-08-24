@@ -18,6 +18,7 @@ export interface VirtualDesktop {
   ram: string;
   cpu: string;
   gpu: string;
+  typeVirtualDesktop: string;
 }
 
 export interface UpdateVirtualDesktopFormData {

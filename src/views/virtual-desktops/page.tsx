@@ -20,6 +20,10 @@ import { createColumns } from "./columns";
 import { projectService } from "@/lib/services/projectService";
 import { Project } from "@/types/project";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { VirtualDesktopActionDialog } from "./VirtualDesktopActionDialog";
+import { VirtualDesktop } from "@/types/vitural-desktop";
+import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
+import { useJobStatus } from "@/hooks/useJobStatus";
 
 export default function VirtualDesktopsPage() {
   const {
@@ -37,8 +41,15 @@ export default function VirtualDesktopsPage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
   const [projects, setProjects] = useState<Project[]>([]);
   
+  // Action dialog states
+  const [isActionDialogOpen, setIsActionDialogOpen] = useState(false);
+  const [actionType, setActionType] = useState<'config' | 'install'>('config');
+  const [selectedVirtualDesktop, setSelectedVirtualDesktop] = useState<VirtualDesktop | null>(null);
+  
+  // Job status management
+  const { jobStatuses, addJob } = useJobStatus();
+  
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
-
 
   useEffect(() => {
     const loadProjects = async () => {
@@ -91,8 +102,56 @@ export default function VirtualDesktopsPage() {
     }
   }, [deleteVirtualDesktop, fetchData, pagination.page, pagination.limit]);
 
-  // Create columns with delete handler
-  const columns = createColumns({ onDelete: handleDeleteVirtualDesktop });
+  // Handle config action
+  const handleConfigAction = useCallback((virtualDesktop: VirtualDesktop) => {
+    setActionType('config');
+    setSelectedVirtualDesktop(virtualDesktop);
+    setIsActionDialogOpen(true);
+  }, []);
+
+  // Handle install action
+  const handleInstallAction = useCallback((virtualDesktop: VirtualDesktop) => {
+    setActionType('install');
+    setSelectedVirtualDesktop(virtualDesktop);
+    setIsActionDialogOpen(true);
+  }, []);
+
+  // Handle action submission
+  const handleActionSubmit = useCallback(async (data: any) => {
+    if (!selectedVirtualDesktop) return;
+    
+    try {
+      const response = await virtualDesktopService.createJob(data);
+      const jobId = response.data.result;
+      
+      if (jobId) {
+        // Add job to tracking
+        addJob(selectedVirtualDesktop.id, jobId);
+        
+        if (actionType === 'config') {
+          toast.success("Virtual desktop configuration started successfully");
+        } else {
+          toast.success("Application installation started successfully");
+        }
+        
+        // Refresh the data
+        fetchData(pagination.page, pagination.limit);
+      } else {
+        toast.error("Failed to create job - no job ID returned");
+      }
+    } catch (error: any) {
+      console.error(`Failed to ${actionType} virtual desktop:`, error);
+      toast.error(`Failed to ${actionType} virtual desktop`);
+    }
+  }, [actionType, selectedVirtualDesktop, addJob, fetchData, pagination.page, pagination.limit]);
+
+  // Create columns with all handlers and job statuses
+  const columns = createColumns({ 
+    onDelete: handleDeleteVirtualDesktop,
+    onConfig: handleConfigAction,
+    onInstall: handleInstallAction,
+    jobStatuses
+  });
 
   const handleClearFilters = useCallback(() => {
     setSearchTerm("");
@@ -236,6 +295,15 @@ export default function VirtualDesktopsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Action Dialog */}
+      <VirtualDesktopActionDialog
+        isOpen={isActionDialogOpen}
+        onClose={() => setIsActionDialogOpen(false)}
+        actionType={actionType}
+        virtualDesktop={selectedVirtualDesktop}
+        onSubmit={handleActionSubmit}
+      />
     </>
   );
 }

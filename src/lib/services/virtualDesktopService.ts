@@ -8,6 +8,20 @@ import {
 } from "@/types";
 import axiosClient from "./axiosClient";
 
+export interface JobDetail {
+  id: string;
+  jobId: string;
+  targetIps: string;
+  apps: string;
+  winVersion: string;
+  linuxVersion: string | null;
+  actionType: 'config' | 'install';
+  status: 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED';
+  logPath: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const virtualDesktopService = {
   // Get single virtual desktop
   getVirtualDesktop: (id: string) =>
@@ -24,4 +38,19 @@ export const virtualDesktopService = {
   // Delete virtual desktop
   deleteVirtualDesktop: (id: string) =>
     axiosClient.delete<ApiResponse<void>>(`/virtualDesktops/${id}`),
+
+  // Create job for virtual desktop (config or install)
+  createJob: (data: {
+    targetIps: string[];
+    apps: string[];
+    winVersion: string;
+    linuxVersion: string | null;
+    actionType: 'config' | 'install';
+    extraVars: Record<string, any>;
+  }) =>
+    axiosClient.post<ApiResponse<string>>(`/api/jobs`, data),
+
+  // Get job details
+  getJobDetail: (jobId: string) =>
+    axiosClient.get<ApiResponse<JobDetail>>(`/api/jobs/detail/${jobId}`),
 };
