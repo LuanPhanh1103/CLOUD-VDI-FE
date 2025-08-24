@@ -25,6 +25,7 @@ import EditProjectPage from "./views/projects/edit-project";
 import VirtualDesktopsPage from "./views/virtual-desktops/page";
 import EditVirtualDesktopPage from "./views/virtual-desktops/edit-virtual-desktop";
 import VirtualDesktopDetailPage from "./views/virtual-desktops/virtual-desktop-detail";
+import AppsPage from "./views/apps/page";
 import { AlertDialogProvider } from "./components/providers/alert-provider";
 
 function App() {
@@ -69,6 +70,7 @@ function App() {
                     <Route path="/virtual-desktops" element={<VirtualDesktopsPage />} />
                     <Route path="/virtual-desktops/:id" element={<VirtualDesktopDetailPage />} />
                     <Route path="/virtual-desktops/:id/edit" element={<EditVirtualDesktopPage />} />
+                    <Route path="/apps" element={<AppsPage />} />
                     
                     {/* Catch all route for protected area */}
                     <Route path="*" element={<Navigate to="/dashboard" replace />} />

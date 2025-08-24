@@ -37,17 +37,10 @@ export default function VirtualDesktopsPage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
   const [projects, setProjects] = useState<Project[]>([]);
   
-  // Debounce search term to avoid excessive API calls
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
-  // Use custom hook to prevent duplicate API calls
-  const initialFetch = useInitialFetch(fetchData);
 
   useEffect(() => {
-    // Only fetch on component mount, not on pagination changes
-    initialFetch(1, 10);
-    
-    // Load projects for filter
     const loadProjects = async () => {
       try {
         const response = await projectService.getProjects({ page: 1, limit: 100 });
@@ -57,9 +50,8 @@ export default function VirtualDesktopsPage() {
       }
     };
     loadProjects();
-  }, [initialFetch]);
+  }, []);
 
-  // Effect to handle debounced search and project filter
   useEffect(() => {
     const filters: any = {};
     
@@ -79,11 +71,9 @@ export default function VirtualDesktopsPage() {
     }
   }, [debouncedSearchTerm, selectedProjectId, fetchData, setFilters]);
 
-  // Handle search input change with immediate response for empty values
   const handleSearchChange = useCallback((value: string) => {
     setSearchTerm(value);
     
-    // If user clears the search completely, immediately reset filters and fetch
     if (value.trim() === '') {
       setFilters({});
       fetchData(1, pagination.limit);

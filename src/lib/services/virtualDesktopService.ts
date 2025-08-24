@@ -15,7 +15,7 @@ export const virtualDesktopService = {
 
   // Get virtual desktops with pagination and filters (dùng chung cho cả list và search)
   getVirtualDesktops: (params: PaginationParams & FilterParams) =>
-    axiosClient.get<PaginatedResponse<VirtualDesktop>>(`/virtualDesktops/resolve`, { params }),
+    axiosClient.get<PaginatedResponse<VirtualDesktop>>(`/virtualDesktops`, { params }),
 
   // Update virtual desktop
   updateVirtualDesktop: (id: string, userData: UpdateVirtualDesktopFormData) =>

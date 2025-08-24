@@ -28,7 +28,8 @@ import {
   canUpdateProjects,
   canViewVirtualDesktops,
   canCreateVirtualDesktops,
-  canUpdateVirtualDesktops
+  canUpdateVirtualDesktops,
+  canViewApps
 } from "@/lib/utils";
 import { PermissionName } from "@/types/auth";
 
@@ -73,6 +74,7 @@ export const usePermissions = () => {
     canViewVirtualDesktops: () => canViewVirtualDesktops(user),
     canCreateVirtualDesktops: () => canCreateVirtualDesktops(user),
     canUpdateVirtualDesktops: () => canUpdateVirtualDesktops(user),
+    canViewApps: () => canViewApps(user),
     
     // User info
     user,

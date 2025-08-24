@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   FolderKanban,
   Monitor,
-  Settings
+  Settings,
+  AppWindow
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -29,7 +30,8 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
     canViewRoles,
     canViewPermissions,
     canViewProjects,
-    canViewVirtualDesktops
+    canViewVirtualDesktops,
+    canViewApps
   } = usePermissions();
 
   const handleLogout = () => {
@@ -80,6 +82,13 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       icon: Monitor,
       description: 'Virtual desktop management',
       visible: canViewVirtualDesktops(),
+    },
+    {
+      path: '/apps',
+      name: 'Apps',
+      icon: AppWindow,
+      description: 'Application management',
+      visible: canViewApps(),
     },
     {
       path: '/settings',

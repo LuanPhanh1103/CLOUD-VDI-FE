@@ -2,6 +2,7 @@ export * from "./auth";
 export * from "./user";
 export * from "./permission";
 export * from "./vitural-desktop";
+export * from "./app";
 
 export interface PaginationParams {
   page: number;
@@ -26,6 +27,10 @@ export interface FilterParams {
   projectId?: string;
   dateFrom?: Date;
   dateTo?: Date;
+  actionType?: string;
+  enabled?: boolean;
+  winVersion?: string;
+  linuxVersion?: string;
 }
 
 export interface ApiResponse<T> {

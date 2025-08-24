@@ -5,7 +5,8 @@ import {
   ShieldCheck,
   FolderKanban,
   Monitor,
-  Settings
+  Settings,
+  AppWindow
 } from 'lucide-react';
 
 export interface RouteConfig {
@@ -108,6 +109,29 @@ export const routeConfig: RouteConfig[] = [
         icon: Monitor,
         description: 'Edit VDI configuration',
         requiredPermissions: ['update_virtualDesktop', 'vdi_edit', 'desktop_edit']
+      }
+    ]
+  },
+  {
+    path: '/apps',
+    name: 'Apps',
+    icon: AppWindow,
+    description: 'Application management',
+    requiredPermissions: ['get_app', 'app', 'apps'], // Any permission containing 'app' or 'get_app'
+    children: [
+      {
+        path: '/apps/:code',
+        name: 'App Details',
+        icon: AppWindow,
+        description: 'View app details',
+        requiredPermissions: ['get_app', 'app_view', 'app_details']
+      },
+      {
+        path: '/apps/:code/edit',
+        name: 'Edit App',
+        icon: AppWindow,
+        description: 'Edit app configuration',
+        requiredPermissions: ['update_app', 'app_edit', 'app_update']
       }
     ]
   },

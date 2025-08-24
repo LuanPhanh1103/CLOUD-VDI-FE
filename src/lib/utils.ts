@@ -296,3 +296,7 @@ export const canCreateVirtualDesktops = (user: User | null): boolean => {
 export const canUpdateVirtualDesktops = (user: User | null): boolean => {
   return hasAnyPermission(user, ['update_virtualDesktop', 'virtual_update', 'vdi_update']);
 };
+
+export const canViewApps = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['get_app', 'app', 'apps']);
+};
