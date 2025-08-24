@@ -16,7 +16,7 @@ import { SingleSelectSearchable } from "@/components/ui/single-select-searchable
 
 export default function AddProjectPage() {
   const { createProject, isLoading } = useProjectsStore();
-  const { users, fetchUsers } = useUsersStore();
+  const { users, fetchData } = useUsersStore();
   const navigate = useNavigate();
 
   // State for searchable users
@@ -67,8 +67,8 @@ export default function AddProjectPage() {
   });
 
   useEffect(() => {
-    fetchUsers(1, 100);
-  }, [fetchUsers]);
+    fetchData(1, 100);
+  }, [fetchData]);
 
   return (
     <MainLayout>

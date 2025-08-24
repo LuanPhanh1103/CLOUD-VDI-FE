@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useUsersStore } from "@/stores/users-store";
 import { useDebounce } from "@/hooks/useDebounce";
-import { useInitialFetch } from "@/hooks/useInitialFetch";
+import { useInitialFetch, useOptimizedPagination } from "@/hooks/useInitialFetch";
 import { Filter, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -22,15 +22,13 @@ import { createColumns } from "./columns";
 export default function UsersPage() {
   const {
     users,
-    fetchUsers,
+    fetchData,
     deleteUser,
     isLoading,
     pagination,
-    searchUsers,
     filters,
     setFilters,
     resetPagination,
-    searchUsersWithPagination,
   } = useUsersStore();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -39,7 +37,14 @@ export default function UsersPage() {
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   // Use custom hook to prevent duplicate API calls
-  const initialFetch = useInitialFetch(fetchUsers);
+  const initialFetch = useInitialFetch(fetchData);
+  
+  // Use optimized pagination hook
+  const {
+    handlePageChange: optimizedPageChange,
+    handlePageSizeChange: optimizedPageSizeChange,
+    handleSearch: optimizedSearch
+  } = useOptimizedPagination(fetchData);
 
   useEffect(() => {
     // Only fetch on component mount, not on pagination changes
@@ -48,16 +53,11 @@ export default function UsersPage() {
 
   // Effect to handle debounced search
   useEffect(() => {
-    // If search term is empty (including after clearing), fetch users without filters
+    optimizedSearch(debouncedSearchTerm, pagination.limit);
     if (debouncedSearchTerm.trim() === '') {
-      fetchUsers(1, pagination.limit);
       setFilters({});
-    } else {
-      // If search term exists, search with backend
-      const newFilters = { search: debouncedSearchTerm.trim() };
-      searchUsers(newFilters);
     }
-  }, [debouncedSearchTerm, pagination.limit, fetchUsers, searchUsers, setFilters]);
+  }, [debouncedSearchTerm, optimizedSearch, setFilters]);
 
   // Handle search input change with immediate response for empty values
   const handleSearchChange = useCallback((value: string) => {
@@ -66,20 +66,20 @@ export default function UsersPage() {
     // If user clears the search completely, immediately reset filters and fetch
     if (value.trim() === '') {
       setFilters({});
-      fetchUsers(1, pagination.limit);
+      optimizedSearch('', pagination.limit);
     }
-  }, [setFilters, fetchUsers, pagination.limit]);
+  }, [setFilters, optimizedSearch, pagination.limit]);
 
   const handleDeleteUser = useCallback(async (userId: string) => {
     try {
       await deleteUser(userId);
       toast.success("User deleted successfully");
       // Refresh current page after deletion
-      fetchUsers(pagination.page, pagination.limit);
+      fetchData(pagination.page, pagination.limit);
     } catch (error:any) {
       toast.error("Failed to delete user");
     }
-  }, [deleteUser, fetchUsers, pagination.page, pagination.limit]);
+  }, [deleteUser, fetchData, pagination.page, pagination.limit]);
 
   // Create columns with delete handler
   const columns = createColumns({ onDelete: handleDeleteUser });
@@ -87,30 +87,18 @@ export default function UsersPage() {
   const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
-    fetchUsers(1, pagination.limit);
-  }, [setFilters, fetchUsers, pagination.limit]);
+    optimizedSearch('', pagination.limit);
+  }, [setFilters, optimizedSearch, pagination.limit]);
 
   // Handle page change
   const handlePageChange = useCallback((page: number) => {
-    // When changing pages, maintain current search filters
-    if (debouncedSearchTerm.trim() !== '') {
-      const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchUsersWithPagination(currentFilters, page, pagination.limit);
-    } else {
-      fetchUsers(page, pagination.limit);
-    }
-  }, [debouncedSearchTerm, pagination.limit, searchUsersWithPagination, fetchUsers]);
+    optimizedPageChange(page, pagination.limit, debouncedSearchTerm);
+  }, [optimizedPageChange, pagination.limit, debouncedSearchTerm]);
 
   // Handle page size change
   const handlePageSizeChange = useCallback((pageSize: number) => {
-    // Reset to page 1 when changing page size
-    if (debouncedSearchTerm.trim() !== '') {
-      const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchUsersWithPagination(currentFilters, 1, pageSize);
-    } else {
-      fetchUsers(1, pageSize);
-    }
-  }, [debouncedSearchTerm, searchUsersWithPagination, fetchUsers]);
+    optimizedPageSizeChange(pageSize, debouncedSearchTerm);
+  }, [optimizedPageSizeChange, debouncedSearchTerm]);
 
   return (
     <MainLayout>

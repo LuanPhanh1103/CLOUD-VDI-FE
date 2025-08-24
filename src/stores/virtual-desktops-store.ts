@@ -7,6 +7,7 @@ import {
 } from "@/types";
 import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
 import { toast } from "sonner";
+import { deepEqual } from "@/lib/utils";
 
 interface VirtualDesktopsState {
   virtualDesktops: VirtualDesktop[];
@@ -20,13 +21,7 @@ interface VirtualDesktopsState {
   filters: FilterParams;
   
   // Actions
-  fetchVirtualDesktops: (page?: number, limit?: number) => Promise<void>;
-  searchVirtualDesktops: (filters: FilterParams) => Promise<void>;
-  searchVirtualDesktopsWithPagination: (
-    filters: FilterParams,
-    page: number,
-    limit: number
-  ) => Promise<void>;
+  fetchData: (page?: number, limit?: number, filters?: FilterParams) => Promise<void>;
   getVirtualDesktopById: (id: string) => Promise<VirtualDesktop | null>;
   updateVirtualDesktop: (
     id: string,
@@ -49,14 +44,30 @@ export const useVirtualDesktopsStore = create<VirtualDesktopsState>(
     },
     filters: {},
 
-    fetchVirtualDesktops: async (page = 1, limit = 10) => {
+    // Unified fetch function that handles both regular fetch and search
+    fetchData: async (page = 1, limit = 10, filters?: FilterParams) => {
       const state = get();
       if (state.isLoading) return;
+      
+      // Use provided filters or current state filters
+      const currentFilters = filters || state.filters;
+      
+      // Prevent duplicate API calls with same parameters
+      if (state.pagination.page === page && 
+          state.pagination.limit === limit && 
+          deepEqual(state.filters, currentFilters) && 
+          state.virtualDesktops.length > 0) {
+        return;
+      }
       
       try {
         set({ isLoading: true });
 
-        const response = await virtualDesktopService.getVirtualDesktops({ page, limit });
+        const response = await virtualDesktopService.getVirtualDesktops({ 
+          page, 
+          limit,
+          ...currentFilters
+        });
         
         // Handle the API response structure
         const result = response.data.result;
@@ -69,87 +80,12 @@ export const useVirtualDesktopsStore = create<VirtualDesktopsState>(
             total: result.totalElements,
             totalPages: result.totalPages,
           },
+          filters: currentFilters,
           isLoading: false,
         });
       } catch (error: any) {
         const errorMessage =
           error?.response?.data?.message || error.message || "Failed to fetch virtual desktops";
-        set({ isLoading: false });
-        toast.error(errorMessage);
-        throw error;
-      }
-    },
-
-    searchVirtualDesktops: async (filters: FilterParams) => {
-      const state = get();
-      if (state.isLoading) return;
-      
-      try {
-        set({ isLoading: true });
-
-        const response = await virtualDesktopService.getVirtualDesktops({
-          page: 1,
-          limit: state.pagination.limit,
-          ...filters,
-        });
-
-        // Handle the API response structure
-        const result = response.data.result;
-
-        set({
-          virtualDesktops: result.data,
-          pagination: {
-            page: result.page,
-            limit: result.size,
-            total: result.totalElements,
-            totalPages: result.totalPages,
-          },
-          filters,
-          isLoading: false,
-        });
-      } catch (error: any) {
-        const errorMessage =
-          error?.response?.data?.message || error.message || "Failed to search virtual desktops";
-        set({ isLoading: false });
-        toast.error(errorMessage);
-        throw error;
-      }
-    },
-
-    searchVirtualDesktopsWithPagination: async (
-      filters: FilterParams,
-      page: number,
-      limit: number
-    ) => {
-      const state = get();
-      if (state.isLoading) return;
-      
-      try {
-        set({ isLoading: true });
-
-        const response = await virtualDesktopService.getVirtualDesktops({
-          page,
-          limit,
-          ...filters,
-        });
-
-        // Handle the API response structure
-        const result = response.data.result;
-
-        set({
-          virtualDesktops: result.data,
-          pagination: {
-            page: result.page,
-            limit: result.size,
-            total: result.totalElements,
-            totalPages: result.totalPages,
-          },
-          filters,
-          isLoading: false,
-        });
-      } catch (error: any) {
-        const errorMessage =
-          error?.response?.data?.message || error.message || "Failed to search virtual desktops with pagination";
         set({ isLoading: false });
         toast.error(errorMessage);
         throw error;
@@ -177,7 +113,7 @@ export const useVirtualDesktopsStore = create<VirtualDesktopsState>(
         await virtualDesktopService.updateVirtualDesktop(id, data);
         // Refresh the list after update
         const { pagination } = get();
-        await get().fetchVirtualDesktops(pagination.page, pagination.limit);
+        await get().fetchData(pagination.page, pagination.limit);
       } catch (error: any) {
         const errorMessage =
           error?.response?.data?.message || error.message || "Failed to update virtual desktop";

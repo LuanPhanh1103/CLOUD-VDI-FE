@@ -50,3 +50,45 @@ export function useConditionalFetch<T extends (...args: any[]) => any>(
 
   return conditionalFetch;
 }
+
+/**
+ * Custom hook để xử lý pagination một cách tối ưu
+ * Sử dụng function fetchData chung thay vì các function riêng biệt
+ */
+export function useOptimizedPagination(
+  fetchDataFunction: (page: number, limit: number, filters?: any) => Promise<void>
+) {
+  const lastSearchTerm = useRef<string>('');
+  const lastPageSize = useRef<number>(10);
+  
+  const handlePageChange = useCallback((page: number, pageSize: number, searchTerm: string = '') => {
+    const filters = searchTerm.trim() !== '' ? { search: searchTerm.trim() } : undefined;
+    fetchDataFunction(page, pageSize, filters);
+  }, [fetchDataFunction]);
+
+  const handlePageSizeChange = useCallback((pageSize: number, searchTerm: string = '') => {
+    // Reset to page 1 when changing page size
+    const filters = searchTerm.trim() !== '' ? { search: searchTerm.trim() } : undefined;
+    fetchDataFunction(1, pageSize, filters);
+    lastPageSize.current = pageSize;
+  }, [fetchDataFunction]);
+
+  const handleSearch = useCallback((searchTerm: string, pageSize: number) => {
+    if (searchTerm.trim() === '') {
+      fetchDataFunction(1, pageSize);
+      lastSearchTerm.current = '';
+    } else {
+      const filters = { search: searchTerm.trim() };
+      fetchDataFunction(1, pageSize, filters);
+      lastSearchTerm.current = searchTerm.trim();
+    }
+  }, [fetchDataFunction]);
+
+  return {
+    handlePageChange,
+    handlePageSizeChange,
+    handleSearch,
+    lastSearchTerm: lastSearchTerm.current,
+    lastPageSize: lastPageSize.current
+  };
+}

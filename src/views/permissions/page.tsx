@@ -18,7 +18,7 @@ import { permissionSchema, type PermissionFormData } from "@/lib/validations";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
 export default function PermissionsPage() {
-  const { permissions, fetchPermissions, deletePermission, isLoading, pagination, searchPermissions, searchPermissionsWithPagination, filters, setFilters, updatePermission, createPermission } = usePermissionsStore();
+  const { permissions, fetchData, deletePermission, isLoading, pagination, filters, setFilters, updatePermission, createPermission } = usePermissionsStore();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export default function PermissionsPage() {
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   // Use custom hook to prevent duplicate API calls
-  const initialFetch = useInitialFetch(fetchPermissions);
+  const initialFetch = useInitialFetch(fetchData);
 
   useEffect(() => {
     initialFetch(1, 10);
@@ -45,25 +45,25 @@ export default function PermissionsPage() {
   useEffect(() => {
     // If search term is empty (including after clearing), fetch permissions without filters
     if (debouncedSearchTerm.trim() === '') {
-      fetchPermissions(1, pagination.limit);
+      fetchData(1, pagination.limit);
       setFilters({});
     } else {
       // If search term exists, search with backend
       const newFilters = { search: debouncedSearchTerm.trim() };
-      searchPermissions(newFilters);
+      fetchData(1, pagination.limit, newFilters);
     }
-  }, [debouncedSearchTerm, pagination.limit, fetchPermissions, searchPermissions, setFilters]);
+  }, [debouncedSearchTerm, fetchData, setFilters]);
 
   const handleDelete = useCallback(async (name: string) => {
     try {
       await deletePermission(name);
       toast.success("Permission deleted successfully");
-      fetchPermissions(pagination.page, pagination.limit);
+      fetchData(pagination.page, pagination.limit);
     } catch (error) {
       console.error("Error deleting permission:", error);
       toast.error("Failed to delete permission");
     }
-  }, [deletePermission, fetchPermissions, pagination.page, pagination.limit]);
+  }, [deletePermission, fetchData, pagination.page, pagination.limit]);
 
   const onEdit = useCallback((permission: any) => {
     setIsEdit(true);
@@ -81,35 +81,35 @@ export default function PermissionsPage() {
     // If user clears the search completely, immediately reset filters and fetch
     if (value.trim() === '') {
       setFilters({});
-      fetchPermissions(1, pagination.limit);
+      fetchData(1, pagination.limit);
     }
-  }, [setFilters, fetchPermissions, pagination.limit]);
+  }, [setFilters, fetchData, pagination.limit]);
 
   const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
-    fetchPermissions(1, pagination.limit);
-  }, [setFilters, fetchPermissions, pagination.limit]);
+    fetchData(1, pagination.limit);
+  }, [setFilters, fetchData, pagination.limit]);
 
   const handlePageChange = useCallback((page: number) => {
     // When changing pages, maintain current search filters
     if (debouncedSearchTerm.trim() !== '') {
       const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchPermissionsWithPagination(currentFilters, page, pagination.limit);
+      fetchData(page, pagination.limit, currentFilters);
     } else {
-      fetchPermissions(page, pagination.limit);
+      fetchData(page, pagination.limit);
     }
-  }, [debouncedSearchTerm, pagination.limit, searchPermissionsWithPagination, fetchPermissions]);
+  }, [debouncedSearchTerm, pagination.limit, fetchData]);
 
   const handlePageSizeChange = useCallback((pageSize: number) => {
     // Reset to page 1 when changing page size
     if (debouncedSearchTerm.trim() !== '') {
       const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchPermissionsWithPagination(currentFilters, 1, pageSize);
+      fetchData(1, pageSize, currentFilters);
     } else {
-      fetchPermissions(1, pageSize);
+      fetchData(1, pageSize);
     }
-  }, [debouncedSearchTerm, searchPermissionsWithPagination, fetchPermissions]);
+  }, [debouncedSearchTerm, fetchData]);
 
   const handleAddPermission = useCallback(() => { 
     setIsEdit(false); 
@@ -125,8 +125,8 @@ export default function PermissionsPage() {
       await createPermission(data);
     }
     setOpen(false);
-    fetchPermissions(pagination.page, pagination.limit);
-  }, [isEdit, editingOriginalName, updatePermission, createPermission, fetchPermissions, pagination.page, pagination.limit]);
+    fetchData(pagination.page, pagination.limit);
+  }, [isEdit, editingOriginalName, updatePermission, createPermission, fetchData, pagination.page, pagination.limit]);
 
   return (
     <MainLayout>

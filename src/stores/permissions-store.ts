@@ -6,6 +6,7 @@ import { FilterParams } from "@/types";
 import { Permission } from "@/types/permission";
 import { toast } from "sonner";
 import { create } from "zustand";
+import { deepEqual } from "@/lib/utils";
 
 interface PermissionsState {
   permissions: Permission[];
@@ -19,9 +20,7 @@ interface PermissionsState {
   };
   filters: FilterParams;
 
-  fetchPermissions: (page?: number, limit?: number) => Promise<void>;
-  searchPermissions: (filters: FilterParams) => Promise<void>;
-  searchPermissionsWithPagination: (filters: FilterParams, page: number, limit: number) => Promise<void>;
+  fetchData: (page?: number, limit?: number, filters?: FilterParams) => Promise<void>;
   getPermissionById: (id: string) => Promise<Permission | null>;
   createPermission: (data: PermissionFormData) => Promise<void>;
   updatePermission: (name: string, data: Partial<Permission>) => Promise<void>;
@@ -43,17 +42,28 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
   },
   filters: {},
 
-  fetchPermissions: async (page = 1, limit = 10) => {
+  // Unified fetch function that handles both regular fetch and search
+  fetchData: async (page = 1, limit = 10, filters?: FilterParams) => {
     const state = get();
     if (state.isLoading) return;
     
+    // Use provided filters or current state filters
+    const currentFilters = filters || state.filters;
+    
+    // Prevent duplicate API calls with same parameters
+    if (state.pagination.page === page && 
+        state.pagination.limit === limit && 
+        deepEqual(state.filters, currentFilters) && 
+        state.permissions.length > 0) {
+      return;
+    }
+    
     try {
       set({ isLoading: true });
-      const { filters } = state;
       const response = await permissionService.getPermissions({
         page,
         limit,
-        ...filters,
+        ...currentFilters,
       });
       const result = response.data.result;
       set({
@@ -64,75 +74,12 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
           total: result.totalElements,
           totalPages: result.totalPages,
         },
+        filters: currentFilters,
         isLoading: false,
       });
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to fetch permissions";
-      set({ isLoading: false });
-      toast.error(errorMessage);
-      throw error;
-    }
-  },
-
-  searchPermissions: async (filters: FilterParams) => {
-    const state = get();
-    if (state.isLoading) return;
-    
-    try {
-      set({ isLoading: true });
-      const response = await permissionService.getPermissions({
-        page: 1,
-        limit: state.pagination.limit,
-        ...filters,
-      });
-      const result = response.data.result;
-      set({
-        permissions: result.data,
-        pagination: {
-          page: result.page,
-          limit: result.size,
-          total: result.totalElements,
-          totalPages: result.totalPages,
-        },
-        filters,
-        isLoading: false,
-      });
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message || error?.message || "Failed to search permissions";
-      set({ isLoading: false });
-      toast.error(errorMessage);
-      throw error;
-    }
-  },
-
-  searchPermissionsWithPagination: async (filters: FilterParams, page: number, limit: number) => {
-    const state = get();
-    if (state.isLoading) return;
-    
-    try {
-      set({ isLoading: true });
-      const response = await permissionService.getPermissions({
-        page,
-        limit,
-        ...filters,
-      });
-      const result = response.data.result;
-      set({
-        permissions: result.data,
-        pagination: {
-          page: result.page,
-          limit: result.size,
-          total: result.totalElements,
-          totalPages: result.totalPages,
-        },
-        filters,
-        isLoading: false,
-      });
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message || error?.message || "Failed to search permissions with pagination";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;

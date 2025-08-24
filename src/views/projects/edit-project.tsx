@@ -47,7 +47,7 @@ export default function EditProjectPage() {
     removeMember,
     isLoading,
   } = useProjectsStore();
-  const { users, fetchUsers } = useUsersStore();
+  const { users, fetchData } = useUsersStore();
 
   const form = useForm({
     resolver: zodResolver(updateProjectSchema),
@@ -63,8 +63,8 @@ export default function EditProjectPage() {
     if (id) {
       getProjectById(id);
     }
-    fetchUsers(1, 100);
-  }, [id, getProjectById, fetchUsers]);
+    fetchData(1, 100);
+  }, [id, getProjectById, fetchData]);
 
   useEffect(() => {
     if (selectedProject) {

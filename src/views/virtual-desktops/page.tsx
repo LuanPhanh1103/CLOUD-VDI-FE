@@ -24,15 +24,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export default function VirtualDesktopsPage() {
   const {
     virtualDesktops,
-    fetchVirtualDesktops,
+    fetchData,
     deleteVirtualDesktop,
     isLoading,
     pagination,
-    searchVirtualDesktops,
     filters,
     setFilters,
     resetPagination,
-    searchVirtualDesktopsWithPagination,
   } = useVirtualDesktopsStore();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -43,7 +41,7 @@ export default function VirtualDesktopsPage() {
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   // Use custom hook to prevent duplicate API calls
-  const initialFetch = useInitialFetch(fetchVirtualDesktops);
+  const initialFetch = useInitialFetch(fetchData);
 
   useEffect(() => {
     // Only fetch on component mount, not on pagination changes
@@ -74,12 +72,12 @@ export default function VirtualDesktopsPage() {
     }
     
     if (Object.keys(filters).length === 0) {
-      fetchVirtualDesktops(1, pagination.limit);
+      fetchData(1, pagination.limit);
       setFilters({});
     } else {
-      searchVirtualDesktops(filters);
+      fetchData(1, pagination.limit, filters);
     }
-  }, [debouncedSearchTerm, selectedProjectId, pagination.limit, fetchVirtualDesktops, searchVirtualDesktops, setFilters]);
+  }, [debouncedSearchTerm, selectedProjectId, fetchData, setFilters]);
 
   // Handle search input change with immediate response for empty values
   const handleSearchChange = useCallback((value: string) => {
@@ -88,20 +86,20 @@ export default function VirtualDesktopsPage() {
     // If user clears the search completely, immediately reset filters and fetch
     if (value.trim() === '') {
       setFilters({});
-      fetchVirtualDesktops(1, pagination.limit);
+      fetchData(1, pagination.limit);
     }
-  }, [setFilters, fetchVirtualDesktops, pagination.limit]);
+  }, [setFilters, fetchData]);
 
   const handleDeleteVirtualDesktop = useCallback(async (id: string) => {
     try {
       await deleteVirtualDesktop(id);
       toast.success("Virtual desktop deleted successfully");
       // Refresh current page after deletion
-      fetchVirtualDesktops(pagination.page, pagination.limit);
+      fetchData(pagination.page, pagination.limit);
     } catch (error:any) {
       toast.error("Failed to delete virtual desktop");
     }
-  }, [deleteVirtualDesktop, fetchVirtualDesktops, pagination.page, pagination.limit]);
+  }, [deleteVirtualDesktop, fetchData, pagination.page, pagination.limit]);
 
   // Create columns with delete handler
   const columns = createColumns({ onDelete: handleDeleteVirtualDesktop });
@@ -110,8 +108,8 @@ export default function VirtualDesktopsPage() {
     setSearchTerm("");
     setSelectedProjectId("all");
     setFilters({});
-    fetchVirtualDesktops(1, pagination.limit);
-  }, [setFilters, fetchVirtualDesktops, pagination.limit]);
+    fetchData(1, pagination.limit);
+  }, [setFilters, fetchData]);
 
   // Handle page change
   const handlePageChange = useCallback((page: number) => {
@@ -126,11 +124,11 @@ export default function VirtualDesktopsPage() {
     }
     
     if (Object.keys(filters).length === 0) {
-      fetchVirtualDesktops(page, pagination.limit);
+      fetchData(page, pagination.limit);
     } else {
-      searchVirtualDesktopsWithPagination(filters, page, pagination.limit);
+      fetchData(page, pagination.limit, filters);
     }
-  }, [debouncedSearchTerm, selectedProjectId, pagination.limit, searchVirtualDesktopsWithPagination, fetchVirtualDesktops]);
+  }, [debouncedSearchTerm, selectedProjectId, pagination.limit, fetchData]);
 
   // Handle page size change
   const handlePageSizeChange = useCallback((pageSize: number) => {
@@ -145,11 +143,11 @@ export default function VirtualDesktopsPage() {
     }
     
     if (Object.keys(filters).length === 0) {
-      fetchVirtualDesktops(1, pageSize);
+      fetchData(1, pageSize);
     } else {
-      searchVirtualDesktopsWithPagination(filters, 1, pageSize);
+      fetchData(1, pageSize, filters);
     }
-  }, [debouncedSearchTerm, selectedProjectId, searchVirtualDesktopsWithPagination, fetchVirtualDesktops]);
+  }, [debouncedSearchTerm, selectedProjectId, fetchData]);
 
   return (
     <MainLayout>

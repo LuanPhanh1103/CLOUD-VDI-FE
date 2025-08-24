@@ -10,6 +10,7 @@ import { FilterParams } from "@/types";
 import { Project } from "@/types/project";
 import { toast } from "sonner";
 import { create } from "zustand";
+import { deepEqual } from "@/lib/utils";
 
 interface ProjectsState {
   projects: Project[];
@@ -23,9 +24,7 @@ interface ProjectsState {
   };
   filters: FilterParams;
 
-  fetchProjects: (page?: number, limit?: number) => Promise<void>;
-  searchProjects: (filters: FilterParams) => Promise<void>;
-  searchProjectsWithPagination: (filters: FilterParams, page: number, limit: number) => Promise<void>;
+  fetchData: (page?: number, limit?: number, filters?: FilterParams) => Promise<void>;
   getProjectById: (id: string) => Promise<Project | null>;
   createProject: (data: CreateProjectFormData) => Promise<Project>;
   updateProject: (id: string, data: UpdateProjectFormData) => Promise<Project>;
@@ -48,18 +47,29 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
   },
   filters: {},
 
-  fetchProjects: async (page = 1, limit = 10) => {
+  // Unified fetch function that handles both regular fetch and search
+  fetchData: async (page = 1, limit = 10, filters?: FilterParams) => {
     const state = get();
     // Prevent duplicate API calls if already loading
     if (state.isLoading) return;
     
+    // Use provided filters or current state filters
+    const currentFilters = filters || state.filters;
+    
+    // Prevent duplicate API calls with same parameters
+    if (state.pagination.page === page && 
+        state.pagination.limit === limit && 
+        deepEqual(state.filters, currentFilters) && 
+        state.projects.length > 0) {
+      return;
+    }
+    
     try {
       set({ isLoading: true });
-      const { filters } = state;
       const response = await projectService.getProjects({
         page,
         limit,
-        ...filters,
+        ...currentFilters,
       });
       const result = response.data.result;
       set({
@@ -70,77 +80,12 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
           total: result.totalElements,
           totalPages: result.totalPages,
         },
+        filters: currentFilters,
         isLoading: false,
       });
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to fetch projects";
-      set({ isLoading: false });
-      toast.error(errorMessage);
-      throw error;
-    }
-  },
-
-  searchProjects: async (filters: FilterParams) => {
-    const state = get();
-    // Prevent duplicate API calls if already loading
-    if (state.isLoading) return;
-    
-    try {
-      set({ isLoading: true });
-      const response = await projectService.getProjects({
-        page: 1,
-        limit: state.pagination.limit,
-        ...filters,
-      });
-      const result = response.data.result;
-      set({
-        projects: result.data,
-        pagination: {
-          page: result.page,
-          limit: result.size,
-          total: result.totalElements,
-          totalPages: result.totalPages,
-        },
-        filters,
-        isLoading: false,
-      });
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message || error?.message || "Failed to search projects";
-      set({ isLoading: false });
-      toast.error(errorMessage);
-      throw error;
-    }
-  },
-
-  searchProjectsWithPagination: async (filters: FilterParams, page: number, limit: number) => {
-    const state = get();
-    // Prevent duplicate API calls if already loading
-    if (state.isLoading) return;
-    
-    try {
-      set({ isLoading: true });
-      const response = await projectService.getProjects({
-        page,
-        limit,
-        ...filters,
-      });
-      const result = response.data.result;
-      set({
-        projects: result.data,
-        pagination: {
-          page: result.page,
-          limit: result.size,
-          total: result.totalElements,
-          totalPages: result.totalPages,
-        },
-        filters,
-        isLoading: false,
-      });
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message || error?.message || "Failed to search projects with pagination";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;

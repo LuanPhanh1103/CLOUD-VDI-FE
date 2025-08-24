@@ -6,6 +6,7 @@ import { FilterParams } from "@/types";
 import { User } from "@/types/user";
 import { toast } from "sonner";
 import { create } from "zustand";
+import { deepEqual } from "@/lib/utils";
 
 interface UsersState {
   // State
@@ -21,9 +22,7 @@ interface UsersState {
   filters: FilterParams;
 
   // Actions
-  fetchUsers: (page?: number, limit?: number) => Promise<void>;
-  searchUsers: (filters: FilterParams) => Promise<void>;
-  searchUsersWithPagination: (filters: FilterParams, page: number, limit: number) => Promise<void>;
+  fetchData: (page?: number, limit?: number, filters?: FilterParams) => Promise<void>;
   getUserById: (id: string) => Promise<User | null>;
   createUser: (data: CreateUserBackendData) => Promise<void>;
   updateUser: (id: string, data: UpdateUserFormData) => Promise<void>;
@@ -46,18 +45,29 @@ export const useUsersStore = create<UsersState>((set, get) => ({
   },
   filters: {},
 
-  fetchUsers: async (page = 1, limit = 10) => {
+  // Unified fetch function that handles both regular fetch and search
+  fetchData: async (page = 1, limit = 10, filters?: FilterParams) => {
     const state = get();
     if (state.isLoading) return;
+    
+    // Use provided filters or current state filters
+    const currentFilters = filters || state.filters;
+    
+    // Prevent duplicate API calls with same parameters
+    if (state.pagination.page === page && 
+        state.pagination.limit === limit && 
+        deepEqual(state.filters, currentFilters) && 
+        state.users.length > 0) {
+      return;
+    }
     
     try {
       set({ isLoading: true });
 
-      const { filters } = state;
       const response = await userService.getUsers({
         page,
         limit,
-        ...filters,
+        ...currentFilters,
       });
 
       const result = response.data.result;
@@ -70,85 +80,12 @@ export const useUsersStore = create<UsersState>((set, get) => ({
           total: result.totalElements,
           totalPages: result.totalPages,
         },
+        filters: currentFilters,
         isLoading: false,
       });
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to fetch users";
-      set({ isLoading: false });
-      toast.error(errorMessage);
-      throw error;
-    }
-  },
-
-  searchUsers: async (filters: FilterParams) => {
-    const state = get();
-    if (state.isLoading) return;
-    
-    try {
-      set({ isLoading: true });
-
-      const response = await userService.getUsers({
-        page: 1,
-        limit: state.pagination.limit,
-        ...filters,
-      });
-
-      // Handle the API response structure
-      const result = response.data.result;
-
-      set({
-        users: result.data,
-        pagination: {
-          page: result.page,
-          limit: result.size,
-          total: result.totalElements,
-          totalPages: result.totalPages,
-        },
-        filters,
-        isLoading: false,
-      });
-    } catch (error: any) {
-      const errorMessage =
-         error?.response?.data?.message || error?.message || "Failed to search users";
-      set({ isLoading: false });
-      toast.error(errorMessage);
-      throw error;
-    }
-  },
-
-  // New method to search users with pagination support
-  searchUsersWithPagination: async (filters: FilterParams, page: number, limit: number) => {
-    const state = get();
-    // Prevent duplicate API calls if already loading
-    if (state.isLoading) return;
-    
-    try {
-      set({ isLoading: true });
-
-      const response = await userService.getUsers({
-        page,
-        limit,
-        ...filters,
-      });
-
-      // Handle the API response structure
-      const result = response.data.result;
-
-      set({
-        users: result.data,
-        pagination: {
-          page: result.page,
-          limit: result.size,
-          total: result.totalElements,
-          totalPages: result.totalPages,
-        },
-        filters,
-        isLoading: false,
-      });
-    } catch (error: any) {
-      const errorMessage =
-         error?.response?.data?.message || error?.message || "Failed to search users";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;

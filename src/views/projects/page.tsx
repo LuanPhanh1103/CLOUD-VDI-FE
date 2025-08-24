@@ -14,14 +14,14 @@ import { toast } from "sonner";
 import { createProjectColumns } from "./columns";
 
 export default function ProjectsPage() {
-  const { projects, fetchProjects, deleteProject, isLoading, pagination, searchProjects, searchProjectsWithPagination, filters, setFilters } = useProjectsStore();
+  const { projects, fetchData, deleteProject, isLoading, pagination, filters, setFilters } = useProjectsStore();
   const [searchTerm, setSearchTerm] = useState("");
 
   // Debounce search term to avoid excessive API calls
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   // Use custom hook to prevent duplicate API calls
-  const initialFetch = useInitialFetch(fetchProjects);
+  const initialFetch = useInitialFetch(fetchData);
 
   useEffect(() => {
     initialFetch(1, 10);
@@ -31,24 +31,24 @@ export default function ProjectsPage() {
   useEffect(() => {
     // If search term is empty (including after clearing), fetch projects without filters
     if (debouncedSearchTerm.trim() === '') {
-      fetchProjects(1, pagination.limit);
+      fetchData(1, pagination.limit);
       setFilters({});
     } else {
       // If search term exists, search with backend
       const newFilters = { search: debouncedSearchTerm.trim() };
-      searchProjects(newFilters);
+      fetchData(1, pagination.limit, newFilters);
     }
-  }, [debouncedSearchTerm, pagination.limit, fetchProjects, searchProjects, setFilters]);
+  }, [debouncedSearchTerm, fetchData, setFilters]);
 
   const handleDelete = useCallback(async (id: string) => {
     try {
       await deleteProject(id);
       toast.success("Project deleted successfully");
-      fetchProjects(pagination.page, pagination.limit);
+      fetchData(pagination.page, pagination.limit);
     } catch {
       toast.error("Failed to delete project");
     }
-  }, [deleteProject, fetchProjects, pagination.page, pagination.limit]);
+  }, [deleteProject, fetchData, pagination.page, pagination.limit]);
 
   const columns = createProjectColumns({ onDelete: handleDelete });
 
@@ -59,35 +59,35 @@ export default function ProjectsPage() {
     // If user clears the search completely, immediately reset filters and fetch
     if (value.trim() === '') {
       setFilters({});
-      fetchProjects(1, pagination.limit);
+      fetchData(1, pagination.limit);
     }
-  }, [setFilters, fetchProjects, pagination.limit]);
+  }, [setFilters, fetchData]);
 
   const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
-    fetchProjects(1, pagination.limit);
-  }, [setFilters, fetchProjects, pagination.limit]);
+    fetchData(1, pagination.limit);
+  }, [setFilters, fetchData]);
 
   const handlePageChange = useCallback((page: number) => {
     // When changing pages, maintain current search filters
     if (debouncedSearchTerm.trim() !== '') {
       const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchProjectsWithPagination(currentFilters, page, pagination.limit);
+      fetchData(page, pagination.limit, currentFilters);
     } else {
-      fetchProjects(page, pagination.limit);
+      fetchData(page, pagination.limit);
     }
-  }, [debouncedSearchTerm, pagination.limit, searchProjectsWithPagination, fetchProjects]);
+  }, [debouncedSearchTerm, pagination.limit, fetchData]);
 
   const handlePageSizeChange = useCallback((pageSize: number) => {
     // Reset to page 1 when changing page size
     if (debouncedSearchTerm.trim() !== '') {
       const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchProjectsWithPagination(currentFilters, 1, pageSize);
+      fetchData(1, pageSize, currentFilters);
     } else {
-      fetchProjects(1, pageSize);
+      fetchData(1, pageSize);
     }
-  }, [debouncedSearchTerm, searchProjectsWithPagination, fetchProjects]);
+  }, [debouncedSearchTerm, fetchData]);
 
   return (
     <MainLayout>

@@ -42,11 +42,11 @@ import { useInitialFetch } from "@/hooks/useInitialFetch";
 import { VirtualDesktop } from "@/types/vitural-desktop";
 
 export function DashboardPage() {
-  const { users, fetchUsers } = useUsersStore();
+  const { users, fetchData } = useUsersStore();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use custom hook to prevent duplicate API calls
-  const initialFetch = useInitialFetch(fetchUsers);
+  const initialFetch = useInitialFetch(fetchData);
 
   useEffect(() => {
     initialFetch(1, 5);

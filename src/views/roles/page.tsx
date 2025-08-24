@@ -20,8 +20,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { MultiSelect } from "@/components/ui/multi-select";
 
 export default function RolesPage() {
-  const { roles, fetchRoles, deleteRole, isLoading, pagination, searchRoles, searchRolesWithPagination, filters, setFilters, updateRole, createRole } = useRolesStore();
-  const { permissions, fetchPermissions } = usePermissionsStore();
+  const { roles, fetchData, deleteRole, isLoading, pagination, filters, setFilters, updateRole, createRole } = useRolesStore();
+  const { permissions, fetchData: fetchPermissions } = usePermissionsStore();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [open, setOpen] = useState(false);
@@ -39,7 +39,7 @@ export default function RolesPage() {
 
   // Use custom hook to prevent duplicate API calls
   const initialFetch = useInitialFetch(() => {
-    fetchRoles(1, 10);
+    fetchData(1, 10);
     fetchPermissions(1, 1000); // Fetch all permissions for the multi-select
   });
 
@@ -51,25 +51,25 @@ export default function RolesPage() {
   useEffect(() => {
     // If search term is empty (including after clearing), fetch roles without filters
     if (debouncedSearchTerm.trim() === '') {
-      fetchRoles(1, pagination.limit);
+      fetchData(1, pagination.limit);
       setFilters({});
     } else {
       // If search term exists, search with backend
       const newFilters = { search: debouncedSearchTerm.trim() };
-      searchRoles(newFilters);
+      fetchData(1, pagination.limit, newFilters);
     }
-  }, [debouncedSearchTerm, pagination.limit, fetchRoles, searchRoles, setFilters]);
+  }, [debouncedSearchTerm, pagination.limit, fetchData, setFilters]);
 
   const handleDelete = useCallback(async (roleName: string) => {
     try {
       await deleteRole(roleName);
       toast.success("Role deleted successfully");
-      fetchRoles(pagination.page, pagination.limit);
+      fetchData(pagination.page, pagination.limit);
     } catch (error) {
       console.error("Error deleting role:", error);
       toast.error("Failed to delete role");
     }
-  }, [deleteRole, fetchRoles, pagination.page, pagination.limit]);
+  }, [deleteRole, fetchData, pagination.page, pagination.limit]);
 
   const onEdit = useCallback((role: any) => {
     setIsEdit(true);
@@ -91,35 +91,35 @@ export default function RolesPage() {
     // If user clears the search completely, immediately reset filters and fetch
     if (value.trim() === '') {
       setFilters({});
-      fetchRoles(1, pagination.limit);
+      fetchData(1, pagination.limit);
     }
-  }, [setFilters, fetchRoles, pagination.limit]);
+  }, [setFilters, fetchData, pagination.limit]);
 
   const handleClearFilters = useCallback(() => {
     setSearchTerm("");
     setFilters({});
-    fetchRoles(1, pagination.limit);
-  }, [setFilters, fetchRoles, pagination.limit]);
+    fetchData(1, pagination.limit);
+  }, [setFilters, fetchData]);
 
   const handlePageChange = useCallback((page: number) => {
     // When changing pages, maintain current search filters
     if (debouncedSearchTerm.trim() !== '') {
       const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchRolesWithPagination(currentFilters, page, pagination.limit);
+      fetchData(page, pagination.limit, currentFilters);
     } else {
-      fetchRoles(page, pagination.limit);
+      fetchData(page, pagination.limit);
     }
-  }, [debouncedSearchTerm, pagination.limit, searchRolesWithPagination, fetchRoles]);
+  }, [debouncedSearchTerm, pagination.limit, fetchData]);
 
   const handlePageSizeChange = useCallback((pageSize: number) => {
     // Reset to page 1 when changing page size
     if (debouncedSearchTerm.trim() !== '') {
       const currentFilters = { search: debouncedSearchTerm.trim() };
-      searchRolesWithPagination(currentFilters, 1, pageSize);
+      fetchData(1, pageSize, currentFilters);
     } else {
-      fetchRoles(1, pageSize);
+      fetchData(1, pageSize);
     }
-  }, [debouncedSearchTerm, searchRolesWithPagination, fetchRoles]);
+  }, [debouncedSearchTerm, fetchData]);
 
   const handleAddRole = useCallback(() => {
     setIsEdit(false); 
@@ -136,8 +136,8 @@ export default function RolesPage() {
       await createRole(data);
     }
     setOpen(false);
-    fetchRoles(pagination.page, pagination.limit);
-  }, [isEdit, editingOriginalName, updateRole, createRole, fetchRoles, pagination.page, pagination.limit]);
+    fetchData(pagination.page, pagination.limit);
+  }, [isEdit, editingOriginalName, updateRole, createRole, fetchData, pagination.page, pagination.limit]);
 
   return (
     <MainLayout>
