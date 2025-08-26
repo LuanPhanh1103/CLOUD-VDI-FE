@@ -1,12 +1,15 @@
 "use client";
 
 import { userService } from "@/lib/services/userService";
-import { CreateUserFormData, CreateUserBackendData, UpdateUserFormData } from "@/lib/validations";
+import { deepEqual } from "@/lib/utils";
+import {
+  CreateUserBackendData,
+  UpdateUserFormData
+} from "@/lib/validations";
 import { FilterParams } from "@/types";
 import { User } from "@/types/user";
 import { toast } from "sonner";
 import { create } from "zustand";
-import { deepEqual } from "@/lib/utils";
 
 interface UsersState {
   // State
@@ -22,7 +25,11 @@ interface UsersState {
   filters: FilterParams;
 
   // Actions
-  fetchData: (page?: number, limit?: number, filters?: FilterParams) => Promise<void>;
+  fetchData: (
+    page?: number,
+    limit?: number,
+    filters?: FilterParams
+  ) => Promise<void>;
   getUserById: (id: string) => Promise<User | null>;
   createUser: (data: CreateUserBackendData) => Promise<void>;
   updateUser: (id: string, data: UpdateUserFormData) => Promise<void>;
@@ -49,18 +56,20 @@ export const useUsersStore = create<UsersState>((set, get) => ({
   fetchData: async (page = 1, limit = 10, filters?: FilterParams) => {
     const state = get();
     if (state.isLoading) return;
-    
+
     // Use provided filters or current state filters
     const currentFilters = filters || state.filters;
-    
+
     // Prevent duplicate API calls with same parameters
-    if (state.pagination.page === page && 
-        state.pagination.limit === limit && 
-        deepEqual(state.filters, currentFilters) && 
-        state.users.length > 0) {
+    if (
+      state.pagination.page === page &&
+      state.pagination.limit === limit &&
+      deepEqual(state.filters, currentFilters) &&
+      state.users.length > 0
+    ) {
       return;
     }
-    
+
     try {
       set({ isLoading: true });
 
@@ -85,7 +94,9 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       });
     } catch (error: any) {
       const errorMessage =
-        error?.response?.data?.message || error?.message || "Failed to fetch users";
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to fetch users";
       set({ isLoading: false });
       toast.error(errorMessage);
       throw error;
@@ -96,7 +107,7 @@ export const useUsersStore = create<UsersState>((set, get) => ({
     const state = get();
     // Prevent duplicate API calls if already loading
     if (state.isLoading) return null;
-    
+
     try {
       set({ isLoading: true });
 
@@ -107,18 +118,20 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       return user;
     } catch (error: any) {
       const errorMessage =
-         error?.response?.data?.message || error?.message || "Failed to fetch user";
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to fetch user";
       set({ isLoading: false });
       toast.error(errorMessage);
       return null;
     }
   },
 
-  createUser: async (data: CreateUserFormData) => {
+  createUser: async (data: CreateUserBackendData) => {
     const state = get();
     // Prevent duplicate API calls if already loading
     if (state.isLoading) return;
-    
+
     try {
       set({ isLoading: true });
 
@@ -133,7 +146,9 @@ export const useUsersStore = create<UsersState>((set, get) => ({
       });
     } catch (error: any) {
       const errorMessage =
-         error?.response?.data?.message || error?.message || "Failed to create user";
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to create user";
       set({ isLoading: false });
       throw error;
     }
@@ -143,7 +158,7 @@ export const useUsersStore = create<UsersState>((set, get) => ({
     const state = get();
     // Prevent duplicate API calls if already loading
     if (state.isLoading) return;
-    
+
     try {
       set({ isLoading: true });
 
@@ -159,13 +174,12 @@ export const useUsersStore = create<UsersState>((set, get) => ({
         selectedUser: selectedUser?.id === id ? updatedUser : selectedUser,
         isLoading: false,
       });
-
-      toast.success("User updated successfully");
     } catch (error: any) {
       const errorMessage =
-         error?.response?.data?.message || error?.message || "Failed to update user";
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to update user";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
@@ -174,7 +188,7 @@ export const useUsersStore = create<UsersState>((set, get) => ({
     const state = get();
     // Prevent duplicate API calls if already loading
     if (state.isLoading) return;
-    
+
     try {
       set({ isLoading: true });
 
@@ -189,13 +203,12 @@ export const useUsersStore = create<UsersState>((set, get) => ({
         selectedUser: selectedUser?.id === id ? null : selectedUser,
         isLoading: false,
       });
-
-      toast.success("User deleted successfully");
     } catch (error: any) {
       const errorMessage =
-         error?.response?.data?.message || error?.message || "Failed to delete user";
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to delete user";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },

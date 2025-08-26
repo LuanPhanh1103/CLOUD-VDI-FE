@@ -17,6 +17,7 @@ import {
   Trash2
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface ColumnsProps {
   onDelete: (id: string) => void;
@@ -151,6 +152,7 @@ export const createColumns = ({
     header: "Actions",
     cell: ({ row }) => {
       const virtualDesktop = row.original;
+      const { canUpdateVirtualDesktops, canDelete } = usePermissions();
 
       return (
         <DropdownMenu>
@@ -161,27 +163,35 @@ export const createColumns = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/virtual-desktops/${virtualDesktop.id}/edit`}>
-                <Edit className="h-4 w-4 mr-2" />
-                Edit Virtual Desktop
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onConfig(virtualDesktop)}>
-              <Settings className="h-4 w-4 mr-2" />
-              Configure VDI
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onInstall(virtualDesktop)}>
-              <Download className="h-4 w-4 mr-2" />
-              Install Apps
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-red-600"
-              onClick={() => onDelete(virtualDesktop.id)}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete Virtual Desktop
-            </DropdownMenuItem>
+            {canUpdateVirtualDesktops() && (
+              <DropdownMenuItem asChild>
+                <Link to={`/virtual-desktops/${virtualDesktop.id}/edit`}>
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit Virtual Desktop
+                </Link>
+              </DropdownMenuItem>
+            )}
+            {canUpdateVirtualDesktops() && (
+              <DropdownMenuItem onClick={() => onConfig(virtualDesktop)}>
+                <Settings className="h-4 w-4 mr-2" />
+                Configure VDI
+              </DropdownMenuItem>
+            )}
+            {canUpdateVirtualDesktops() && (
+              <DropdownMenuItem onClick={() => onInstall(virtualDesktop)}>
+                <Download className="h-4 w-4 mr-2" />
+                Install Apps
+              </DropdownMenuItem>
+            )}
+            {canDelete('virtualDesktop') && (
+              <DropdownMenuItem
+                className="text-red-600"
+                onClick={() => onDelete(virtualDesktop.id)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Virtual Desktop
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       );

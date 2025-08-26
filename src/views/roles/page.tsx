@@ -18,6 +18,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { roleSchema, type RoleFormData } from "@/lib/validations";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { useAlertDialog } from "@/components/providers/alert-provider";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function RolesPage() {
   const { roles, fetchData, deleteRole, isLoading, pagination, filters, setFilters, updateRole, createRole } = useRolesStore();
@@ -60,16 +62,29 @@ export default function RolesPage() {
     }
   }, [debouncedSearchTerm, pagination.limit, fetchData, setFilters]);
 
+  const { showAlert } = useAlertDialog();
+  const { canCreate } = usePermissions();
+
   const handleDelete = useCallback(async (roleName: string) => {
-    try {
-      await deleteRole(roleName);
-      toast.success("Role deleted successfully");
-      fetchData(pagination.page, pagination.limit);
-    } catch (error) {
-      console.error("Error deleting role:", error);
-      toast.error("Failed to delete role");
-    }
-  }, [deleteRole, fetchData, pagination.page, pagination.limit]);
+    showAlert({
+      title: "Delete Role",
+      description: `Are you sure you want to delete role "${roleName}"? This action cannot be undone.`,
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "destructive",
+              onConfirm: async () => {
+          try {
+            await deleteRole(roleName);
+            toast.success("Role deleted successfully");
+            fetchData(pagination.page, pagination.limit);
+          } catch (error: any) {
+            console.error("Error deleting role:", error);
+            const errorMessage = error?.response?.data?.message || error?.message || "Failed to delete role";
+            toast.error(errorMessage);
+          }
+        },
+    });
+  }, [showAlert, deleteRole, fetchData, pagination.page, pagination.limit]);
 
   const onEdit = useCallback((role: any) => {
     setIsEdit(true);
@@ -147,10 +162,12 @@ export default function RolesPage() {
             <h1 className="text-2xl font-bold text-gray-900">Roles</h1>
             <p className="text-gray-600">Manage system roles and permissions</p>
           </div>
-          <Button onClick={handleAddRole}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Role
-          </Button>
+          {canCreate('role') && (
+            <Button onClick={handleAddRole}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Role
+            </Button>
+          )}
         </div>
 
         <Card>

@@ -24,6 +24,7 @@ import { VirtualDesktopActionDialog } from "./VirtualDesktopActionDialog";
 import { VirtualDesktop } from "@/types/vitural-desktop";
 import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
 import { useJobStatus } from "@/hooks/useJobStatus";
+import { useAlertDialog } from "@/components/providers/alert-provider";
 
 export default function VirtualDesktopsPage() {
   const {
@@ -91,16 +92,27 @@ export default function VirtualDesktopsPage() {
     }
   }, [setFilters, fetchData]);
 
+  const { showAlert } = useAlertDialog();
+
   const handleDeleteVirtualDesktop = useCallback(async (id: string) => {
-    try {
-      await deleteVirtualDesktop(id);
-      toast.success("Virtual desktop deleted successfully");
-      // Refresh current page after deletion
-      fetchData(pagination.page, pagination.limit);
-    } catch (error:any) {
-      toast.error("Failed to delete virtual desktop");
-    }
-  }, [deleteVirtualDesktop, fetchData, pagination.page, pagination.limit]);
+    showAlert({
+      title: "Delete Virtual Desktop",
+      description: "Are you sure you want to delete this virtual desktop? This action cannot be undone.",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "destructive",
+      onConfirm: async () => {
+        try {
+          await deleteVirtualDesktop(id);
+          toast.success("Virtual desktop deleted successfully");
+          fetchData(pagination.page, pagination.limit);
+        } catch (error: any) {
+          const errorMessage = error?.response?.data?.message || error?.message || "Failed to delete virtual desktop";
+          toast.error(errorMessage);
+        }
+      },
+    });
+  }, [showAlert, deleteVirtualDesktop, fetchData, pagination.page, pagination.limit]);
 
   // Handle config action
   const handleConfigAction = useCallback((virtualDesktop: VirtualDesktop) => {
@@ -141,7 +153,8 @@ export default function VirtualDesktopsPage() {
       }
     } catch (error: any) {
       console.error(`Failed to ${actionType} virtual desktop:`, error);
-      toast.error(`Failed to ${actionType} virtual desktop`);
+      const errorMessage = error?.response?.data?.message || error?.message || `Failed to ${actionType} virtual desktop`;
+      toast.error(errorMessage);
     }
   }, [actionType, selectedVirtualDesktop, addJob, fetchData, pagination.page, pagination.limit]);
 

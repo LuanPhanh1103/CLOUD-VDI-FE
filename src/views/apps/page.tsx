@@ -44,6 +44,7 @@ import { useAppsStore } from "../../stores/apps-store";
 import { App } from "../../types";
 import { createAppColumns } from "./columns";
 import { useAlertDialog } from '@/components/providers/alert-provider';
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function AppsPage() {
   const { 
@@ -62,6 +63,7 @@ export default function AppsPage() {
   } = useAppsStore();
 
   const { showAlert } = useAlertDialog();
+  const { canCreate } = usePermissions();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [open, setOpen] = useState(false);
@@ -113,9 +115,10 @@ export default function AppsPage() {
             toast.success("App deleted successfully");
             // Refresh the list after successful deletion
             fetchApps({ page: pagination.page, limit: pagination.limit });
-          } catch (error) {
+          } catch (error: any) {
             console.error("Error deleting app:", error);
-            toast.error("Failed to delete app");
+            const errorMessage = error?.response?.data?.message || error?.message || "Failed to delete app";
+            toast.error(errorMessage);
           }
         },
       });
@@ -129,9 +132,10 @@ export default function AppsPage() {
         await toggleAppStatus(id, enabled);
         toast.success(`App ${enabled ? "enabled" : "disabled"} successfully`);
         fetchApps({ page: pagination.page, limit: pagination.limit });
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error toggling app status:", error);
-        toast.error("Failed to toggle app status");
+        const errorMessage = error?.response?.data?.message || error?.message || "Failed to toggle app status";
+        toast.error(errorMessage);
       }
     },
     [toggleAppStatus, fetchApps, pagination.page, pagination.limit]
@@ -240,9 +244,10 @@ export default function AppsPage() {
           fetchApps({ page: pagination.page, limit: pagination.limit });
         }
         setOpen(false);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error saving app:", error);
-        toast.error(isEdit ? "Failed to update app" : "Failed to create app");
+        const errorMessage = error?.response?.data?.message || error?.message || (isEdit ? "Failed to update app" : "Failed to create app");
+        toast.error(errorMessage);
       }
     },
     [
@@ -264,10 +269,12 @@ export default function AppsPage() {
             <h1 className="text-2xl font-bold text-gray-900">Apps</h1>
             <p className="text-gray-600">Manage system applications</p>
           </div>
-          <Button onClick={handleAddApp}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add App
-          </Button>
+          {canCreate('app') && (
+            <Button onClick={handleAddApp}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add App
+            </Button>
+          )}
         </div>
 
         <Card>

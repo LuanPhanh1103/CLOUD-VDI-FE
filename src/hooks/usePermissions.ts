@@ -29,7 +29,17 @@ import {
   canViewVirtualDesktops,
   canCreateVirtualDesktops,
   canUpdateVirtualDesktops,
-  canViewApps
+  canViewApps,
+  // Project member management permissions
+  canCreateProjectMembers,
+  canDeleteProjectMembers,
+  canUpdateProjectMembers,
+  canViewProjectMembers,
+  // Generic member management permissions
+  canCreateMembers,
+  canDeleteMembers,
+  canUpdateMembers,
+  canViewMembers
 } from "@/lib/utils";
 import { PermissionName } from "@/types/auth";
 
@@ -75,6 +85,18 @@ export const usePermissions = () => {
     canCreateVirtualDesktops: () => canCreateVirtualDesktops(user),
     canUpdateVirtualDesktops: () => canUpdateVirtualDesktops(user),
     canViewApps: () => canViewApps(user),
+    
+    // Project member management permissions
+    canCreateProjectMembers: () => canCreateProjectMembers(user),
+    canDeleteProjectMembers: () => canDeleteProjectMembers(user),
+    canUpdateProjectMembers: () => canUpdateProjectMembers(user),
+    canViewProjectMembers: () => canViewProjectMembers(user),
+    
+    // Generic member management permissions
+    canCreateMembers: (resource?: string) => canCreateMembers(user, resource),
+    canDeleteMembers: (resource?: string) => canDeleteMembers(user, resource),
+    canUpdateMembers: (resource?: string) => canUpdateMembers(user, resource),
+    canViewMembers: (resource?: string) => canViewMembers(user, resource),
     
     // User info
     user,

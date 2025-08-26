@@ -16,6 +16,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { permissionSchema, type PermissionFormData } from "@/lib/validations";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useAlertDialog } from "@/components/providers/alert-provider";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function PermissionsPage() {
   const { permissions, fetchData, deletePermission, isLoading, pagination, filters, setFilters, updatePermission, createPermission } = usePermissionsStore();
@@ -54,16 +56,29 @@ export default function PermissionsPage() {
     }
   }, [debouncedSearchTerm, fetchData, setFilters]);
 
+  const { showAlert } = useAlertDialog();
+  const { canCreate } = usePermissions();
+
   const handleDelete = useCallback(async (name: string) => {
-    try {
-      await deletePermission(name);
-      toast.success("Permission deleted successfully");
-      fetchData(pagination.page, pagination.limit);
-    } catch (error) {
-      console.error("Error deleting permission:", error);
-      toast.error("Failed to delete permission");
-    }
-  }, [deletePermission, fetchData, pagination.page, pagination.limit]);
+    showAlert({
+      title: "Delete Permission",
+      description: `Are you sure you want to delete permission "${name}"? This action cannot be undone.`,
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "destructive",
+              onConfirm: async () => {
+          try {
+            await deletePermission(name);
+            toast.success("Permission deleted successfully");
+            fetchData(pagination.page, pagination.limit);
+          } catch (error: any) {
+            console.error("Error deleting permission:", error);
+            const errorMessage = error?.response?.data?.message || error?.message || "Failed to delete permission";
+            toast.error(errorMessage);
+          }
+        },
+    });
+  }, [showAlert, deletePermission, fetchData, pagination.page, pagination.limit]);
 
   const onEdit = useCallback((permission: any) => {
     setIsEdit(true);
@@ -136,10 +151,12 @@ export default function PermissionsPage() {
             <h1 className="text-2xl font-bold text-gray-900">Permissions</h1>
             <p className="text-gray-600">Manage system permissions</p>
           </div>
-          <Button onClick={handleAddPermission}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Permission
-          </Button>
+          {canCreate('permission') && (
+            <Button onClick={handleAddPermission}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Permission
+            </Button>
+          )}
         </div>
 
         <Card>

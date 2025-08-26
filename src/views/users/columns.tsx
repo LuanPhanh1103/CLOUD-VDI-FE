@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal, Edit, Trash2 } from "lucide-react"
 import { User } from "@/types/user"
 import { Link } from "react-router-dom"
+import { usePermissions } from "@/hooks/usePermissions"
 
 interface ColumnsProps {
   onDelete: (userId: string) => void;
@@ -77,6 +78,7 @@ export const createColumns = ({ onDelete }: ColumnsProps): ColumnDef<User>[] => 
     header: "Actions",
     cell: ({ row }) => {
       const user = row.original
+      const { canUpdateUsers, canDeleteUsers } = usePermissions()
 
       return (
         <DropdownMenu>
@@ -87,19 +89,23 @@ export const createColumns = ({ onDelete }: ColumnsProps): ColumnDef<User>[] => 
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/users/${user.id}/edit`}>
-                <Edit className="h-4 w-4 mr-2" />
-                Edit User
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-red-600"
-              onClick={() => onDelete(user.id)}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete User
-            </DropdownMenuItem>
+            {canUpdateUsers() && (
+              <DropdownMenuItem asChild>
+                <Link to={`/users/${user.id}/edit`}>
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit User
+                </Link>
+              </DropdownMenuItem>
+            )}
+            {canDeleteUsers() && (
+              <DropdownMenuItem
+                className="text-red-600"
+                onClick={() => onDelete(user.id)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete User
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )

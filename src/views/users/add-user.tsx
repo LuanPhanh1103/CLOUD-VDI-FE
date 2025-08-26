@@ -15,17 +15,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { roleService } from "@/lib/services/roleService";
 import {
   createUserSchema,
   type CreateUserBackendData,
   type CreateUserFormData,
 } from "@/lib/validations";
 import { useUsersStore } from "@/stores/users-store";
-import { Role } from "@/types/role";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Eye, EyeOff, Save, UserPlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -33,10 +31,8 @@ import { toast } from "sonner";
 export default function AddUserPage() {
   const navigate = useNavigate();
   const { createUser } = useUsersStore();
-  const [roles, setRoles] = useState<Role[]>([]);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isLoadingRoles, setIsLoadingRoles] = useState(false);
 
   const {
     register,
@@ -55,26 +51,10 @@ export default function AddUserPage() {
       email: "",
       gender: "MALE",
       age: "",
-      roles: [],
     },
   });
 
-  useEffect(() => {
-    const loadRoles = async () => {
-      try {
-        setIsLoadingRoles(true);
-        const response = await roleService.getRoles({ page: 1, limit: 100 });
-        setRoles(response.data.result.data || []);
-      } catch (error) {
-        console.error("Failed to load roles:", error);
-        toast.error("Failed to load roles");
-      } finally {
-        setIsLoadingRoles(false);
-      }
-    };
 
-    loadRoles();
-  }, []);
 
   const onSubmit = async (data: CreateUserFormData) => {
     try {
@@ -84,7 +64,8 @@ export default function AddUserPage() {
       toast.success("User created successfully");
       navigate("/users");
     } catch (error: any) {
-      toast.error("Failed to create user");
+      const errorMessage = error?.response?.data?.message || error?.message || "Failed to create user";
+      toast.error(errorMessage);
       console.error("Create user error:", error);
     }
   };
@@ -253,41 +234,7 @@ export default function AddUserPage() {
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="roles">Role *</Label>
-                <Controller
-                  name="roles"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value?.[0] || ""}
-                      onValueChange={(value) => field.onChange([value])}
-                    >
-                      <SelectTrigger
-                        className={`w-full ${
-                          errors.roles ? "border-red-500" : ""
-                        }`}
-                      >
-                        <SelectValue
-                          placeholder={
-                            isLoadingRoles ? "Loading roles..." : "Select role"
-                          }
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {roles.map((role) => (
-                          <SelectItem key={role.name} value={role.name}>
-                            {role.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.roles && (
-                  <p className="text-sm text-red-600">{errors.roles.message}</p>
-                )}
-              </div>
+
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">

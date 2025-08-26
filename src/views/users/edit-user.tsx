@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MultiSelect } from '@/components/ui/multi-select';
 
 import { useUsersStore } from '@/stores/users-store';
 import { updateUserSchema, type UpdateUserFormData } from '@/lib/validations';
@@ -56,8 +57,9 @@ export default function EditUserPage() {
             roles: user.roles?.map(role => role.name) || [],
           });
         }
-      } catch (error:any) {
-        toast.error('Failed to load user details');
+      } catch (error: any) {
+        const errorMessage = error?.response?.data?.message || error?.message || 'Failed to load user details';
+        toast.error(errorMessage);
         navigate('/users');
       }
     };
@@ -67,9 +69,10 @@ export default function EditUserPage() {
         setIsLoadingRoles(true);
         const response = await roleService.getRoles({ page: 1, limit: 100 });
         setRoles(response.data.result.data || []);
-      } catch (error) {
+      } catch (error: any) {
         console.error('Failed to load roles:', error);
-        toast.error('Failed to load roles');
+        const errorMessage = error?.response?.data?.message || error?.message || 'Failed to load roles';
+        toast.error(errorMessage);
       } finally {
         setIsLoadingRoles(false);
       }
@@ -86,8 +89,9 @@ export default function EditUserPage() {
       await updateUser(id, data);
       toast.success('User updated successfully');
       navigate('/users');
-    } catch (error:any) {
-      toast.error('Failed to update user');
+    } catch (error: any) {
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update user';
+      toast.error(errorMessage);
     }
   };
 
@@ -167,26 +171,25 @@ export default function EditUserPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="roles">Role</Label>
+                <Label htmlFor="roles">Roles *</Label>
                 <Controller
                   name="roles"
                   control={control}
                   render={({ field }) => (
-                    <Select 
-                      value={field.value?.[0] || ''} 
-                      onValueChange={(value) => field.onChange([value])}
-                    >
-                      <SelectTrigger className={`w-full ${errors.roles ? 'border-red-500' : ''}`}>
-                        <SelectValue placeholder={isLoadingRoles ? "Loading roles..." : "Select role"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {roles.map((role) => (
-                          <SelectItem key={role.name} value={role.name}>
-                            {role.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <MultiSelect
+                      options={roles.map((role) => ({
+                        value: role.name,
+                        label: role.name,
+                        description: role.description
+                      }))}
+                      selected={field.value || []}
+                      onChange={field.onChange}
+                      placeholder={isLoadingRoles ? "Loading roles..." : "Select roles"}
+                      searchPlaceholder="Search roles..."
+                      emptyText="No roles found"
+                      className={errors.roles ? 'border-red-500' : ''}
+                      disabled={isLoadingRoles}
+                    />
                   )}
                 />
                 {errors.roles && (

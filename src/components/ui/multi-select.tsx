@@ -1,6 +1,4 @@
-import * as React from "react";
-import { Check, ChevronsUpDown, X, Search } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -8,7 +6,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { Check, ChevronsUpDown, Search, X } from "lucide-react";
+import * as React from "react";
 
 interface Option {
   value: string;
@@ -42,9 +42,10 @@ export function MultiSelect({
 
   const filteredOptions = React.useMemo(() => {
     if (!searchValue) return options;
-    return options.filter((option) =>
-      option.label.toLowerCase().includes(searchValue.toLowerCase()) ||
-      option.description?.toLowerCase().includes(searchValue.toLowerCase())
+    return options.filter(
+      (option) =>
+        option.label.toLowerCase().includes(searchValue.toLowerCase()) ||
+        option.description?.toLowerCase().includes(searchValue.toLowerCase())
     );
   }, [options, searchValue]);
 
@@ -75,10 +76,10 @@ export function MultiSelect({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="w-full justify-between h-auto min-h-[40px] p-2"
+            className="w-full justify-between h-auto min-h-[40px] p-2 overflow-y-auto"
             disabled={disabled}
           >
-            <div className="flex flex-wrap gap-1 flex-1">
+            <div className="flex flex-wrap gap-1 flex-1 max-h-[120px] overflow-y-auto no-scrollbar">
               {selectedOptions.length > 0 ? (
                 selectedOptions.map((option) => (
                   <Badge
@@ -129,7 +130,10 @@ export function MultiSelect({
             </div>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+        <PopoverContent
+          className="w-[var(--radix-popover-trigger-width)] p-0"
+          align="start"
+        >
           <div className="flex items-center border-b px-3">
             <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
             <Input
@@ -154,7 +158,9 @@ export function MultiSelect({
                   <Check
                     className={cn(
                       "mr-2 h-4 w-4",
-                      selected.includes(option.value) ? "opacity-100" : "opacity-0"
+                      selected.includes(option.value)
+                        ? "opacity-100"
+                        : "opacity-0"
                     )}
                   />
                   <div className="flex flex-col">

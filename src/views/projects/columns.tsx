@@ -7,13 +7,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Project } from "@/types/project";
 import { ColumnDef } from "@tanstack/react-table";
-import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
+import { Edit, MoreHorizontal, Trash2, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export const createProjectColumns = ({
   onDelete,
+  onAddMember,
 }: {
   onDelete: (id: string) => void;
+  onAddMember: (projectId: string) => void;
 }): ColumnDef<Project>[] => [
   {
     accessorKey: "name",
@@ -68,6 +71,7 @@ export const createProjectColumns = ({
     header: "Actions",
     cell: ({ row }) => {
       const project = row.original;
+      const { canUpdateProjects, canDelete, canCreateProjectMembers } = usePermissions();
 
       return (
         <DropdownMenu>
@@ -78,19 +82,29 @@ export const createProjectColumns = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link to={`/projects/${project.id}/edit`}>
-                <Edit className="h-4 w-4 mr-2" />
-                Edit Project
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-red-600"
-              onClick={() => onDelete(project.id)}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete Project
-            </DropdownMenuItem>
+            {canUpdateProjects() && (
+              <DropdownMenuItem asChild>
+                <Link to={`/projects/${project.id}/edit`}>
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit Project
+                </Link>
+              </DropdownMenuItem>
+            )}
+            {canCreateProjectMembers() && (
+              <DropdownMenuItem onClick={() => onAddMember(project.id)}>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Add Project Member
+              </DropdownMenuItem>
+            )}
+            {canDelete('project') && (
+              <DropdownMenuItem
+                className="text-red-600"
+                onClick={() => onDelete(project.id)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Project
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       );

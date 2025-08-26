@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { CreateUserFormData, UpdateUserFormData, createUserSchema, updateUserSchema } from "@/lib/validations";
 import { User } from "@/types/user";
 import { roleService } from "@/lib/services/roleService";
@@ -54,7 +55,6 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
       email: "",
       gender: "MALE" as const,
       age: "",
-      roles: [],
     },
     mode: "onChange",
   });
@@ -156,33 +156,35 @@ export function UserForm({ user, onSubmit, onCancel, isLoading }: UserFormProps)
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="roles">Role *</Label>
-              <Controller
-                name="roles"
-                control={control}
-                render={({ field }) => (
-                  <Select 
-                    value={field.value?.[0] || ''} 
-                    onValueChange={(value) => field.onChange([value])}
-                  >
-                    <SelectTrigger className={`w-full ${errors.roles ? 'border-red-500' : ''}`}>
-                      <SelectValue placeholder={isLoadingRoles ? "Loading roles..." : "Select role"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {roles.map((role) => (
-                        <SelectItem key={role.name} value={role.name}>
-                          {role.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            {/* Roles field - only show when editing */}
+            {isEditing && (
+              <div className="space-y-2">
+                <Label htmlFor="roles">Roles *</Label>
+                <Controller
+                  name="roles"
+                  control={control}
+                  render={({ field }) => (
+                    <MultiSelect
+                      options={roles.map((role) => ({
+                        value: role.name,
+                        label: role.name,
+                        description: role.description
+                      }))}
+                      selected={field.value || []}
+                      onChange={field.onChange}
+                      placeholder={isLoadingRoles ? "Loading roles..." : "Select roles"}
+                      searchPlaceholder="Search roles..."
+                      emptyText="No roles found"
+                      className={('roles' in errors && errors.roles) ? 'border-red-500' : ''}
+                      disabled={isLoadingRoles}
+                    />
+                  )}
+                />
+                {'roles' in errors && errors.roles && (
+                  <p className="text-sm text-red-600">{errors.roles.message}</p>
                 )}
-              />
-              {errors.roles && (
-                <p className="text-sm text-red-600">{errors.roles.message}</p>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">

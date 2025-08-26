@@ -95,8 +95,9 @@ export default function SettingsPage() {
     try {
       updateUser(profileData);
       toast.success('Profile updated successfully');
-    } catch (error:any) {
-      toast.error('Failed to update profile');
+    } catch (error: any) {
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update profile';
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -125,8 +126,9 @@ export default function SettingsPage() {
         showNewPassword: false,
         showConfirmPassword: false
       });
-    } catch (error:any) {
-      toast.error('Failed to change password');
+    } catch (error: any) {
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to change password';
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }

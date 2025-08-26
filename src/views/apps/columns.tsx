@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
 import { App } from '../../types';
+import { usePermissions } from '@/hooks/usePermissions';
 
 interface AppColumnsProps {
   onDelete: (code: string) => void;
@@ -125,6 +126,7 @@ export const createAppColumns = ({ onDelete, onEdit }: AppColumnsProps): ColumnD
     header: 'Actions',
     cell: ({ row }) => {
       const app = row.original;
+      const { canUpdate, canDelete } = usePermissions();
 
       return (
         <DropdownMenu>
@@ -135,17 +137,21 @@ export const createAppColumns = ({ onDelete, onEdit }: AppColumnsProps): ColumnD
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onEdit(app)}>
-              <Edit className="mr-2 h-4 w-4" />
-              Edit App
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onDelete(app.id)}
-              className="text-red-600"
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete
-            </DropdownMenuItem>
+            {canUpdate('apps') && (
+              <DropdownMenuItem onClick={() => onEdit(app)}>
+                <Edit className="mr-2 h-4 w-4" />
+                Edit App
+              </DropdownMenuItem>
+            )}
+            {canDelete('app') && (
+              <DropdownMenuItem
+                onClick={() => onDelete(app.id)}
+                className="text-red-600"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       );

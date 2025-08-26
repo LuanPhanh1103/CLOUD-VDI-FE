@@ -300,3 +300,49 @@ export const canUpdateVirtualDesktops = (user: User | null): boolean => {
 export const canViewApps = (user: User | null): boolean => {
   return hasAnyPermission(user, ['get_app', 'app', 'apps']);
 };
+
+// Project member management permissions
+export const canCreateProjectMembers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['create_projects_member']);
+};
+
+export const canDeleteProjectMembers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['delete_projects_member']);
+};
+
+export const canUpdateProjectMembers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['update_projects_member']);
+};
+
+export const canViewProjectMembers = (user: User | null): boolean => {
+  return hasAnyPermission(user, ['get_projects_member']);
+};
+
+// Generic member management permissions (for any resource)
+export const canCreateMembers = (user: User | null, resource?: string): boolean => {
+  if (!resource) {
+    return hasAnyPermission(user, ['create_member', 'member_create', 'add_member']);
+  }
+  return hasAnyPermission(user, [`create_${resource}_member`, `${resource}_member_create`, `add_${resource}_member`]);
+};
+
+export const canDeleteMembers = (user: User | null, resource?: string): boolean => {
+  if (!resource) {
+    return hasAnyPermission(user, ['delete_member', 'member_delete', 'remove_member']);
+  }
+  return hasAnyPermission(user, [`delete_${resource}_member`, `${resource}_member_delete`, `remove_${resource}_member`]);
+};
+
+export const canUpdateMembers = (user: User | null, resource?: string): boolean => {
+  if (!resource) {
+    return hasAnyPermission(user, ['update_member', 'member_update', 'edit_member']);
+  }
+  return hasAnyPermission(user, [`update_${resource}_member`, `${resource}_member_update`, `edit_${resource}_member`]);
+};
+
+export const canViewMembers = (user: User | null, resource?: string): boolean => {
+  if (!resource) {
+    return hasAnyPermission(user, ['get_member', 'member_view', 'view_member']);
+  }
+  return hasAnyPermission(user, [`get_${resource}_member`, `${resource}_member_view`, `view_${resource}_member`]);
+};

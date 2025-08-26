@@ -35,10 +35,13 @@ import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
+import { usePermissions } from "@/hooks/usePermissions";
+import { toast } from "sonner";
 
 export default function EditProjectPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { canCreateProjectMembers, canDeleteProjectMembers } = usePermissions();
   const {
     selectedProject,
     getProjectById,
@@ -48,6 +51,13 @@ export default function EditProjectPage() {
     isLoading,
   } = useProjectsStore();
   const { users, fetchData } = useUsersStore();
+
+  // Separate loading states
+  const [isUpdatingProject, setIsUpdatingProject] = useState(false);
+  const [isAddingMember, setIsAddingMember] = useState(false);
+  const [isRemovingMember, setIsRemovingMember] = useState<string | null>(null);
+  const [isLoadingProject, setIsLoadingProject] = useState(false);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(updateProjectSchema),
@@ -60,10 +70,38 @@ export default function EditProjectPage() {
   });
 
   useEffect(() => {
-    if (id) {
-      getProjectById(id);
-    }
-    fetchData(1, 100);
+    const loadProject = async () => {
+      if (id) {
+        try {
+          setIsLoadingProject(true);
+          await getProjectById(id);
+        } catch (error: any) {
+          const errorMessage = error?.response?.data?.message || error?.message || "Failed to load project";
+          toast.error(errorMessage);
+          console.error('Failed to load project:', error);
+        } finally {
+          setIsLoadingProject(false);
+        }
+      }
+    };
+
+    loadProject();
+    
+    // Load users
+    const loadUsers = async () => {
+      try {
+        setIsLoadingUsers(true);
+        await fetchData(1, 100);
+      } catch (error: any) {
+        const errorMessage = error?.response?.data?.message || error?.message || "Failed to load users";
+        toast.error(errorMessage);
+        console.error('Failed to load users:', error);
+      } finally {
+        setIsLoadingUsers(false);
+      }
+    };
+    
+    loadUsers();
   }, [id, getProjectById, fetchData]);
 
   useEffect(() => {
@@ -128,8 +166,10 @@ export default function EditProjectPage() {
           }));
           setSearchableUsers(searchResults);
         }
-      } catch (error:any) {
+      } catch (error: any) {
         console.error("Error searching users:", error);
+        const errorMessage = error?.response?.data?.message || error?.message || "Failed to search users";
+        toast.error(errorMessage);
         setSearchableUsers([]);
       } finally {
         setIsSearching(false);
@@ -139,6 +179,17 @@ export default function EditProjectPage() {
   );
 
   if (!id) return null;
+
+  if (isLoadingProject || isLoadingUsers) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex items-center space-x-2">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+          <span>{isLoadingProject ? "Loading project..." : "Loading users..."}</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -161,12 +212,21 @@ export default function EditProjectPage() {
                 <form
                   onSubmit={form.handleSubmit(async (data) => {
                     try {
+                      setIsUpdatingProject(true);
                       await updateProject(id, data);
+                      toast.success("Project updated successfully");
                       // Refresh project data to get updated information
-                      await getProjectById(id);
-                    } catch (error:any) {
-                      // Error handling is already done in updateProject
+                      try {
+                        await getProjectById(id);
+                      } catch (error) {
+                        console.error('Failed to refresh project data:', error);
+                      }
+                    } catch (error: any) {
+                      const errorMessage = error?.response?.data?.message || error?.message || "Failed to update project";
+                      toast.error(errorMessage);
                       console.error('Failed to update project:', error);
+                    } finally {
+                      setIsUpdatingProject(false);
                     }
                   })}
                   className="space-y-4"
@@ -234,17 +294,15 @@ export default function EditProjectPage() {
                       type="button"
                       variant="outline"
                       onClick={() => navigate(-1)}
-                      disabled={form.formState.isSubmitting || isLoading}
+                      disabled={isUpdatingProject}
                     >
                       Back
                     </Button>
                     <Button
                       type="submit"
-                      disabled={form.formState.isSubmitting || isLoading}
+                      disabled={isUpdatingProject}
                     >
-                      {form.formState.isSubmitting || isLoading
-                        ? "Saving..."
-                        : "Save Changes"}
+                      {isUpdatingProject ? "Saving..." : "Save Changes"}
                     </Button>
                   </div>
                 </form>
@@ -258,13 +316,20 @@ export default function EditProjectPage() {
               <CardDescription>Add or remove project members</CardDescription>
             </CardHeader>
             <CardContent>
+              {canCreateProjectMembers() && (
               <Form {...memberForm}>
                 <form
                   onSubmit={memberForm.handleSubmit(async (data) => {
                     try {
+                      setIsAddingMember(true);
                       await addMember(id, data as any);
+                      toast.success("Member added successfully");
                       // Refresh project data to get updated members list
-                      await getProjectById(id);
+                      try {
+                        await getProjectById(id);
+                      } catch (error) {
+                        console.error('Failed to refresh project data:', error);
+                      }
                       // Reset form
                       memberForm.reset({
                         userId: "",
@@ -272,9 +337,12 @@ export default function EditProjectPage() {
                       });
                       // Clear search results
                       setSearchableUsers([]);
-                    } catch (error:any) {
-                      // Error handling is already done in addMember
+                    } catch (error: any) {
+                      const errorMessage = error?.response?.data?.message || error?.message || "Failed to add member";
+                      toast.error(errorMessage);
                       console.error('Failed to add member:', error);
+                    } finally {
+                      setIsAddingMember(false);
                     }
                   })}
                   className="space-y-4"
@@ -338,17 +406,18 @@ export default function EditProjectPage() {
                     />
                   </div>
                   <div className="flex justify-end">
-                    <Button
-                      type="submit"
-                      disabled={memberForm.formState.isSubmitting || isLoading}
-                    >
-                      {memberForm.formState.isSubmitting || isLoading
-                        ? "Adding..."
-                        : "Add Member"}
-                    </Button>
+                    {canCreateProjectMembers() && (
+                      <Button
+                        type="submit"
+                        disabled={isAddingMember}
+                      >
+                        {isAddingMember ? "Adding..." : "Add Member"}
+                      </Button>
+                    )}
                   </div>
                 </form>
               </Form>
+              )}
 
               <div className="mt-6 space-y-3">
                 {(selectedProject?.members ?? []).map((member) => (
@@ -372,25 +441,36 @@ export default function EditProjectPage() {
                       </div>
                     </div>
                     <div>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={async () => {
-                          try {
-                            await removeMember(id, member.id);
-                            // Refresh project data to get updated members list
-                            await getProjectById(id);
-                            // Clear search results
-                            setSearchableUsers([]);
-                          } catch (error:any) {
-                            // Error handling is already done in removeMember
-                            console.error('Failed to remove member:', error);
-                          }
-                        }}
-                        disabled={isLoading}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      {canDeleteProjectMembers() && (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={async () => {
+                            try {
+                              setIsRemovingMember(member.id);
+                              await removeMember(id, member.id);
+                              toast.success("Member removed successfully");
+                              // Refresh project data to get updated members list
+                              try {
+                                await getProjectById(id);
+                              } catch (error) {
+                                console.error('Failed to refresh project data:', error);
+                              }
+                              // Clear search results
+                              setSearchableUsers([]);
+                            } catch (error: any) {
+                              const errorMessage = error?.response?.data?.message || error?.message || "Failed to remove member";
+                              toast.error(errorMessage);
+                              console.error('Failed to remove member:', error);
+                            } finally {
+                              setIsRemovingMember(null);
+                            }
+                          }}
+                          disabled={isRemovingMember === member.id}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

@@ -122,12 +122,10 @@ export const useRolesStore = create<RolesState>((set, get) => ({
       const newRole = response.data.result;
       const { roles } = state;
       set({ roles: [newRole, ...roles], isLoading: false });
-      toast.success("Role created successfully");
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to create role";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
@@ -152,12 +150,10 @@ export const useRolesStore = create<RolesState>((set, get) => ({
             : selectedRole,
         isLoading: false,
       });
-      toast.success("Role updated successfully");
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to update role";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
@@ -177,12 +173,10 @@ export const useRolesStore = create<RolesState>((set, get) => ({
           selectedRole?.name === name ? null : selectedRole,
         isLoading: false,
       });
-      toast.success("Role deleted successfully");
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to delete role";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },

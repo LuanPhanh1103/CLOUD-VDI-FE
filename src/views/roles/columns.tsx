@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import { Role } from "@/types/role";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface ColumnsProps {
   onDelete: (roleName: string) => void;
@@ -49,6 +50,7 @@ export const createRoleColumns = ({ onDelete, onEdit }: ColumnsProps): ColumnDef
     header: "Actions",
     cell: ({ row }) => {
       const role = row.original;
+      const { canUpdate, canDelete } = usePermissions();
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -58,14 +60,18 @@ export const createRoleColumns = ({ onDelete, onEdit }: ColumnsProps): ColumnDef
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onEdit(role)}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit Role
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-red-600" onClick={() => onDelete(role.name)}>
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete Role
-            </DropdownMenuItem>
+            {canUpdate('role') && (
+              <DropdownMenuItem onClick={() => onEdit(role)}>
+                <Edit className="h-4 w-4 mr-2" />
+                Edit Role
+              </DropdownMenuItem>
+            )}
+            {canDelete('role') && (
+              <DropdownMenuItem className="text-red-600" onClick={() => onDelete(role.name)}>
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Role
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       );

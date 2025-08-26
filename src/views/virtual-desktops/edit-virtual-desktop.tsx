@@ -45,9 +45,10 @@ export default function EditVirtualDesktopPage() {
       setIsLoadingUsers(true);
       const response = await userService.searchUsers(searchTerm, 50);
       setUsers(response.data.result.data || []);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to load users:', error);
-      toast.error('Failed to load users');
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to load users';
+      toast.error(errorMessage);
     } finally {
       setIsLoadingUsers(false);
     }
@@ -68,7 +69,8 @@ export default function EditVirtualDesktopPage() {
           });
         }
       } catch (error: any) {
-        toast.error('Failed to load virtual desktop details');
+        const errorMessage = error?.response?.data?.message || error?.message || 'Failed to load virtual desktop details';
+        toast.error(errorMessage);
         navigate('/virtual-desktops');
       } finally {
         setIsLoading(false);
@@ -87,7 +89,8 @@ export default function EditVirtualDesktopPage() {
       toast.success('Virtual desktop updated successfully');
       navigate('/virtual-desktops');
     } catch (error: any) {
-      toast.error('Failed to update virtual desktop');
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update virtual desktop';
+      toast.error(errorMessage);
     }
   };
 

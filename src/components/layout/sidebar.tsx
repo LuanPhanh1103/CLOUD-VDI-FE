@@ -46,7 +46,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       name: 'Dashboard',
       icon: LayoutDashboard,
       description: 'Overview and analytics',
-      visible: true, // Dashboard always visible if authenticated
+      visible: isAdmin(),
     },
     {
       path: '/users',
@@ -95,7 +95,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       name: 'Settings',
       icon: Settings,
       description: 'System settings',
-      visible: isAdmin(), // Only admin can see settings
+      visible: isAdmin(), 
     },
   ];
 
@@ -175,7 +175,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-2">
+          <nav className="flex-1 p-4 space-y-2 no-scrollbar overflow-y-auto">
             {visibleNavigationItems.map((item) => renderNavItem(item))}
           </nav>
 

@@ -115,12 +115,10 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
       const newPermission = response.data.result;
       const { permissions } = state;
       set({ permissions: [newPermission, ...permissions], isLoading: false });
-      toast.success("Permission created successfully");
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to create permission";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
@@ -145,12 +143,10 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
             : selectedPermission,
         isLoading: false,
       });
-      toast.success("Permission updated successfully");
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to update permission";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
@@ -170,12 +166,10 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
           selectedPermission?.name === name ? null : selectedPermission,
         isLoading: false,
       });
-      toast.success("Permission deleted successfully");
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to delete permission";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },

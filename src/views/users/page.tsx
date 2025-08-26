@@ -20,6 +20,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { createColumns } from "./columns";
+import { useAlertDialog } from "@/components/providers/alert-provider";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function UsersPage() {
   const {
@@ -75,18 +77,30 @@ export default function UsersPage() {
     [setFilters, optimizedSearch, pagination.limit]
   );
 
+  const { showAlert } = useAlertDialog();
+  const { canCreateUsers } = usePermissions();
+
   const handleDeleteUser = useCallback(
     async (userId: string) => {
-      try {
-        await deleteUser(userId);
-        toast.success("User deleted successfully");
-        // Refresh current page after deletion
-        fetchData(pagination.page, pagination.limit);
-      } catch (error: any) {
-        toast.error("Failed to delete user");
-      }
+      showAlert({
+        title: "Delete User",
+        description: "Are you sure you want to delete this user? This action cannot be undone.",
+        confirmText: "Delete",
+        cancelText: "Cancel",
+        variant: "destructive",
+        onConfirm: async () => {
+          try {
+            await deleteUser(userId);
+            toast.success("User deleted successfully");
+            fetchData(pagination.page, pagination.limit);
+          } catch (error: any) {
+            const errorMessage = error?.response?.data?.message || error?.message || "Failed to delete user";
+            toast.error(errorMessage);
+          }
+        },
+      });
     },
-    [deleteUser, fetchData, pagination.page, pagination.limit]
+    [showAlert, deleteUser, fetchData, pagination.page, pagination.limit]
   );
 
   // Create columns with delete handler
@@ -125,12 +139,14 @@ export default function UsersPage() {
               Manage user accounts and permissions
             </p>
           </div>
-          <Button asChild>
-            <Link to="/users/add">
-              <Plus className="h-4 w-4 mr-2" />
-              Add User
-            </Link>
-          </Button>
+          {canCreateUsers() && (
+            <Button asChild>
+              <Link to="/users/add">
+                <Plus className="h-4 w-4 mr-2" />
+                Add User
+              </Link>
+            </Button>
+          )}
         </div>
 
         {/* Filters and Search */}

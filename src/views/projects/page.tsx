@@ -9,12 +9,15 @@ import { useInitialFetch } from "@/hooks/useInitialFetch";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Filter, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { createProjectColumns } from "./columns";
+import { useAlertDialog } from "@/components/providers/alert-provider";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function ProjectsPage() {
   const { projects, fetchData, deleteProject, isLoading, pagination, filters, setFilters } = useProjectsStore();
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
 
   // Debounce search term to avoid excessive API calls
@@ -40,17 +43,34 @@ export default function ProjectsPage() {
     }
   }, [debouncedSearchTerm, fetchData, setFilters]);
 
-  const handleDelete = useCallback(async (id: string) => {
-    try {
-      await deleteProject(id);
-      toast.success("Project deleted successfully");
-      fetchData(pagination.page, pagination.limit);
-    } catch {
-      toast.error("Failed to delete project");
-    }
-  }, [deleteProject, fetchData, pagination.page, pagination.limit]);
+  const { showAlert } = useAlertDialog();
+  const { canCreateProjects } = usePermissions();
 
-  const columns = createProjectColumns({ onDelete: handleDelete });
+  const handleDelete = useCallback(async (id: string) => {
+    showAlert({
+      title: "Delete Project",
+      description: "Are you sure you want to delete this project? This action cannot be undone.",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "destructive",
+              onConfirm: async () => {
+          try {
+            await deleteProject(id);
+            toast.success("Project deleted successfully");
+            fetchData(pagination.page, pagination.limit);
+          } catch (error: any) {
+            const errorMessage = error?.response?.data?.message || error?.message || "Failed to delete project";
+            toast.error(errorMessage);
+          }
+        },
+    });
+  }, [showAlert, deleteProject, fetchData, pagination.page, pagination.limit]);
+
+  const handleAddMember = useCallback((projectId: string) => {
+    navigate(`/projects/${projectId}/edit`);
+  }, [navigate]);
+
+  const columns = createProjectColumns({ onDelete: handleDelete, onAddMember: handleAddMember });
 
   // Handle search input change with immediate response for empty values
   const handleSearchChange = useCallback((value: string) => {
@@ -97,12 +117,14 @@ export default function ProjectsPage() {
             <h1 className="text-2xl font-bold text-gray-900">Projects</h1>
             <p className="text-gray-600">Manage projects and members</p>
           </div>
-          <Button asChild>
-            <Link to="/projects/add">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Project
-            </Link>
-          </Button>
+          {canCreateProjects() && (
+            <Button asChild>
+              <Link to="/projects/add">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Project
+              </Link>
+            </Button>
+          )}
         </div>
 
         <Card>

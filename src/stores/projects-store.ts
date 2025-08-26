@@ -29,7 +29,7 @@ interface ProjectsState {
   createProject: (data: CreateProjectFormData) => Promise<Project>;
   updateProject: (id: string, data: UpdateProjectFormData) => Promise<Project>;
   deleteProject: (id: string) => Promise<void>;
-  addMember: (id: string, data: AddProjectMemberFormData) => Promise<Project>;
+  addMember: (id: string, data: AddProjectMemberFormData) => Promise<void>;
   removeMember: (id: string, userId: string) => Promise<void>;
   setSelectedProject: (project: Project | null) => void;
   setFilters: (filters: FilterParams) => void;
@@ -47,22 +47,11 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
   },
   filters: {},
 
-  // Unified fetch function that handles both regular fetch and search
   fetchData: async (page = 1, limit = 10, filters?: FilterParams) => {
     const state = get();
-    // Prevent duplicate API calls if already loading
     if (state.isLoading) return;
     
-    // Use provided filters or current state filters
     const currentFilters = filters || state.filters;
-    
-    // Prevent duplicate API calls with same parameters
-    if (state.pagination.page === page && 
-        state.pagination.limit === limit && 
-        deepEqual(state.filters, currentFilters) && 
-        state.projects.length > 0) {
-      return;
-    }
     
     try {
       set({ isLoading: true });
@@ -123,20 +112,17 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
       const newProject = response.data.result;
       const { projects } = state;
       set({ projects: [newProject, ...projects], isLoading: false });
-      toast.success("Project created successfully");
       return newProject;
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to create project";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
 
   updateProject: async (id: string, data: UpdateProjectFormData) => {
     const state = get();
-    // Prevent duplicate API calls if already loading
     if (state.isLoading) return;
     
     try {
@@ -150,13 +136,11 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
           selectedProject?.id === id ? updatedProject : selectedProject,
         isLoading: false,
       });
-      toast.success("Project updated successfully");
       return updatedProject;
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to update project";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
@@ -174,45 +158,21 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
         selectedProject: selectedProject?.id === id ? null : selectedProject,
         isLoading: false,
       });
-      toast.success("Project deleted successfully");
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to delete project";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },
 
   addMember: async (id: string, data: AddProjectMemberFormData) => {
     const state = get();
-    // Prevent duplicate API calls if already loading
     if (state.isLoading) return;
     
     try {
       set({ isLoading: true });
-      const response = await projectService.addMemberToProject(id, data);
-      const updated = response.data.result;
-      toast.success("Member added to project");
-      return updated;
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message || error?.message || "Failed to add member";
-      set({ isLoading: false });
-      toast.error(errorMessage);
-      throw error;
-    }
-  },
-
-  removeMember: async (id: string, userId: string) => {
-    const state = get();
-    // Prevent duplicate API calls if already loading
-    if (state.isLoading) return;
-    
-    try {
-      set({ isLoading: true });
-      await projectService.removeMemberFromProject(id, userId);
-      // Refresh project details
+      await projectService.addMemberToProject(id, data);
       const current = await get().getProjectById(id);
       const { projects } = state;
       if (current) {
@@ -223,12 +183,35 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
       } else {
         set({ isLoading: false });
       }
-      toast.success("Member removed from project");
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Failed to add member";
+      set({ isLoading: false });
+      throw error;
+    }
+  },
+
+  removeMember: async (id: string, userId: string) => {
+    const state = get();
+    if (state.isLoading) return;
+    
+    try {
+      set({ isLoading: true });
+      await projectService.removeMemberFromProject(id, userId);
+      const current = await get().getProjectById(id);
+      const { projects } = state;
+      if (current) {
+        set({
+          projects: projects.map((p) => (p.id === id ? current : p)),
+          isLoading: false,
+        });
+      } else {
+        set({ isLoading: false });
+      }
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Failed to remove member";
       set({ isLoading: false });
-      toast.error(errorMessage);
       throw error;
     }
   },

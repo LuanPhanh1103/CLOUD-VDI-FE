@@ -47,7 +47,6 @@ export const createUserSchema = z.object({
       const num = parseInt(val);
       return !isNaN(num) && num >= 1 && num <= 120;
     }, "Age must be between 1 and 120"),
-  roles: z.array(z.string()).min(1, "At least one role is required"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
@@ -59,7 +58,7 @@ export const updateUserSchema = z.object({
   email: z.email("Please enter a valid email address").optional(),
   gender: z.enum(["MALE", "FEMALE", "OTHER"]).optional(),
   age: z.string().optional(),
-  roles: z.array(z.string()).optional(),
+  roles: z.array(z.string()).min(1, "At least one role is required"),
 });
 
 // Permission validation schemas

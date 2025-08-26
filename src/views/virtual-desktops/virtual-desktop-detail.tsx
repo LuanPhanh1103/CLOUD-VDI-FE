@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 
 import { useVirtualDesktopsStore } from '@/stores/virtual-desktops-store';
 import { toast } from 'sonner';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useAlertDialog } from '@/components/providers/alert-provider';
 
 export default function VirtualDesktopDetailPage() {
   const navigate = useNavigate();
@@ -28,7 +28,8 @@ export default function VirtualDesktopDetailPage() {
           setVirtualDesktop(data);
         }
       } catch (error: any) {
-        toast.error('Failed to load virtual desktop details');
+        const errorMessage = error?.response?.data?.message || error?.message || 'Failed to load virtual desktop details';
+        toast.error(errorMessage);
         navigate('/virtual-desktops');
       } finally {
         setIsLoading(false);
@@ -38,19 +39,29 @@ export default function VirtualDesktopDetailPage() {
     loadVirtualDesktop();
   }, [id, getVirtualDesktopById, navigate]);
 
+  const { showAlert } = useAlertDialog();
   const handleDelete = async () => {
     if (!id) return;
-    
-    try {
-      setIsDeleting(true);
-      await deleteVirtualDesktop(id);
-      toast.success('Virtual desktop deleted successfully');
-      navigate('/virtual-desktops');
-    } catch (error: any) {
-      toast.error('Failed to delete virtual desktop');
-    } finally {
-      setIsDeleting(false);
-    }
+    showAlert({
+      title: 'Delete Virtual Desktop',
+      description: `Are you sure you want to delete "${virtualDesktop?.name ?? ''}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          setIsDeleting(true);
+          await deleteVirtualDesktop(id);
+          toast.success('Virtual desktop deleted successfully');
+          navigate('/virtual-desktops');
+        } catch (error: any) {
+          const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete virtual desktop';
+          toast.error(errorMessage);
+        } finally {
+          setIsDeleting(false);
+        }
+      },
+    });
   };
 
   if (isLoading) {
@@ -111,39 +122,17 @@ export default function VirtualDesktopDetailPage() {
               Edit
             </Button>
             
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Virtual Desktop</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to delete "{virtualDesktop.name}"? This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDelete}
-                    disabled={isDeleting}
-                    className="bg-red-600 hover:bg-red-700"
-                  >
-                    {isDeleting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Deleting...
-                      </>
-                    ) : (
-                      'Delete'
-                    )}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                'Delete'
+              )}
+            </Button>
           </div>
         </div>
 
