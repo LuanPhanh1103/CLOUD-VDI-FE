@@ -84,7 +84,7 @@ export default function VirtualDesktopDetailPage() {
           <div className="text-center">
             <p className="text-gray-500">Virtual desktop not found</p>
             <Button onClick={() => navigate('/virtual-desktops')} className="mt-4">
-              Back to Virtual Desktops
+              Back to Virtual Desktops Admin
             </Button>
           </div>
         </div>

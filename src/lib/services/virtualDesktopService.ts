@@ -27,7 +27,7 @@ export const virtualDesktopService = {
   getVirtualDesktop: (id: string) =>
     axiosClient.get<ApiResponse<VirtualDesktop>>(`/virtualDesktops/${id}`),
 
-  // Get virtual desktops with pagination and filters (dùng chung cho cả list và search)
+  // Get Virtual Desktops Admin with pagination and filters (dùng chung cho cả list và search)
   getVirtualDesktops: (params: PaginationParams & FilterParams) =>
     axiosClient.get<PaginatedResponse<VirtualDesktop>>(`/virtualDesktops`, { params }),
 

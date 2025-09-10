@@ -91,7 +91,7 @@ export const routeConfig: RouteConfig[] = [
   },
   {
     path: '/virtual-desktops',
-    name: 'Virtual Desktops',
+    name: 'Virtual Desktops Admin',
     icon: Monitor,
     description: 'Virtual desktop management',
     requiredPermissions: ['get_virtualDesktop', 'virtual', 'vdi', 'desktop'], // Any permission containing these terms or 'get_virtualDesktop'

@@ -78,7 +78,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
     },
     {
       path: '/virtual-desktops',
-      name: 'Virtual Desktops',
+      name: 'Virtual Desktops Admin',
       icon: Monitor,
       description: 'Virtual desktop management',
       visible: canViewVirtualDesktops(),

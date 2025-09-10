@@ -229,7 +229,7 @@ export const PermissionDemo: React.FC = () => {
             permission="create_virtualDesktop"
             fallback={
               <div className="p-4 bg-gray-100 rounded-md text-gray-600">
-                You don't have permission to create virtual desktops.
+                You don't have permission to create Virtual Desktops Admin.
               </div>
             }
           >

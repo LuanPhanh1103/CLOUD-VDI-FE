@@ -47,7 +47,7 @@ export function DashboardPage() {
   // Mock VDI System Data
   const vdiStats = [
     {
-      title: "Total Virtual Desktops",
+      title: "Total Virtual Desktops Admin",
       value: "1,247",
       change: "+23",
       changeType: "positive" as const,
@@ -482,7 +482,7 @@ export function DashboardPage() {
         >
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="desktops">Virtual Desktops</TabsTrigger>
+            <TabsTrigger value="desktops">Virtual Desktops Admin</TabsTrigger>
             <TabsTrigger value="resources">Resources</TabsTrigger>
             <TabsTrigger value="monitoring">Monitoring</TabsTrigger>
           </TabsList>
@@ -670,7 +670,7 @@ export function DashboardPage() {
             </div>
           </TabsContent>
 
-          {/* Virtual Desktops Tab */}
+          {/* Virtual Desktops Admin Tab */}
           <TabsContent value="desktops" className="space-y-6">
             <Card>
               <CardHeader>

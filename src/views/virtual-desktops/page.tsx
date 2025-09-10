@@ -217,7 +217,7 @@ export default function VirtualDesktopsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Virtual Desktops</h1>
+            <h1 className="text-2xl font-bold text-gray-900">Virtual Desktops Admin</h1>
             <p className="text-gray-600">
               Manage virtual desktop instances and configurations
             </p>
@@ -228,14 +228,14 @@ export default function VirtualDesktopsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Filters</CardTitle>
-            <CardDescription>Search and filter virtual desktops</CardDescription>
+            <CardDescription>Search and filter Virtual Desktops Admin</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-row gap-4">
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search virtual desktops by name"
+                  placeholder="Search Virtual Desktops Admin by name"
                   value={searchTerm}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10"
@@ -271,10 +271,10 @@ export default function VirtualDesktopsPage() {
           </CardContent>
         </Card>
 
-        {/* Virtual Desktops Table */}
+        {/* Virtual Desktops Admin Table */}
         <Card>
           <CardHeader>
-            <CardTitle>Virtual Desktops ({pagination.total})</CardTitle>
+            <CardTitle>Virtual Desktops Admin ({pagination.total})</CardTitle>
             <CardDescription>
               {debouncedSearchTerm.trim() !== '' || (selectedProjectId && selectedProjectId !== "all")
                 ? `Search results${debouncedSearchTerm.trim() !== '' ? ` for "${debouncedSearchTerm}"` : ''}${selectedProjectId && selectedProjectId !== "all" ? ` in project "${projects.find(p => p.id === selectedProjectId)?.name}"` : ''}`
@@ -285,7 +285,7 @@ export default function VirtualDesktopsPage() {
           <CardContent>
             {isLoading ? (
               <div className="text-center py-8">
-                <p className="text-gray-500">Loading virtual desktops...</p>
+                <p className="text-gray-500">Loading Virtual Desktops Admin...</p>
               </div>
             ) : (
               <>

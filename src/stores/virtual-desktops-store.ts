@@ -76,7 +76,7 @@ export const useVirtualDesktopsStore = create<VirtualDesktopsState>(
         });
       } catch (error: any) {
         const errorMessage =
-          error?.response?.data?.message || error.message || "Failed to fetch virtual desktops";
+          error?.response?.data?.message || error.message || "Failed to fetch Virtual Desktops Admin";
         set({ isLoading: false });
         toast.error(errorMessage);
         throw error;
