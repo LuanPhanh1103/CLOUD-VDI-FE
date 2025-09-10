@@ -1,0 +1,267 @@
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { useVirtualDesktopsStore } from '@/stores/virtual-desktops-store';
+import { VirtualDesktop } from '@/types/vitural-desktop';
+import { ArrowLeft, Copy, ExternalLink, Monitor, Settings, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function VirtualDesktopDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { getVirtualDesktopById } = useVirtualDesktopsStore();
+  const [virtualDesktop, setVirtualDesktop] = useState<VirtualDesktop | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadVirtualDesktop = async () => {
+      if (!id) return;
+      
+      try {
+        setIsLoading(true);
+        const vd = await getVirtualDesktopById(id);
+        setVirtualDesktop(vd);
+      } catch (error) {
+        console.error('Failed to load virtual desktop:', error);
+        toast.error('Failed to load virtual desktop details');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadVirtualDesktop();
+  }, [id, getVirtualDesktopById]);
+
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied to clipboard`);
+  };
+
+  const handleConnect = () => {
+    if (!virtualDesktop) return;
+    
+    // This could open RDP connection or show connection instructions
+    const rdpContent = `full address:s:${virtualDesktop.ipLocal}:${virtualDesktop.portLocal}
+username:s:Administrator
+prompt for credentials:i:1`;
+    
+    const blob = new Blob([rdpContent], { type: 'application/x-rdp' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${virtualDesktop.name}.rdp`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    toast.success('RDP file downloaded');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" onClick={() => navigate('/vdesktops')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Virtual Desktops
+          </Button>
+        </div>
+        <div className="text-center py-8">
+          <p className="text-gray-500">Loading virtual desktop details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!virtualDesktop) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" onClick={() => navigate('/vdesktops')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Virtual Desktops
+          </Button>
+        </div>
+        <div className="text-center py-8">
+          <p className="text-gray-500">Virtual desktop not found</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" onClick={() => navigate('/vdesktops')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Virtual Desktops
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{virtualDesktop.name}</h1>
+            <p className="text-gray-600">Virtual Desktop Details</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button onClick={handleConnect}>
+            <ExternalLink className="h-4 w-4 mr-2" />
+            Connect
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Connection Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Monitor className="h-5 w-5" />
+              Connection Information
+            </CardTitle>
+            <CardDescription>
+              Use these details to connect to your virtual desktop
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">IP Address & Port</label>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
+                  {virtualDesktop.ipPublic}:{virtualDesktop.portPublic}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => copyToClipboard(`${virtualDesktop.ipLocal}:${virtualDesktop.portLocal}`, 'Connection info')}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Password</label>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
+                  {virtualDesktop.password}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => copyToClipboard(virtualDesktop.password, 'Password')}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Instance ID</label>
+              <code className="block p-2 bg-gray-100 rounded text-sm font-mono">
+                {virtualDesktop.idInstance}
+              </code>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Specifications */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Specifications
+            </CardTitle>
+            <CardDescription>
+              Hardware and software configuration
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-gray-700">CPU</label>
+                <p className="text-sm text-gray-900">{virtualDesktop.cpu}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">RAM</label>
+                <p className="text-sm text-gray-900">{virtualDesktop.ram}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-gray-700">Storage</label>
+                <p className="text-sm text-gray-900">{virtualDesktop.volumeSize} {virtualDesktop.volumeType}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">GPU</label>
+                <div className="flex items-center gap-2">
+                  <Badge variant={virtualDesktop.hasGPU === "YES" ? "default" : "secondary"}>
+                    {virtualDesktop.hasGPU === "YES" ? "Yes" : "No"}
+                  </Badge>
+                  {virtualDesktop.gpu && (
+                    <span className="text-sm text-gray-600">({virtualDesktop.gpu})</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div>
+              <label className="text-sm font-medium text-gray-700">Operating System</label>
+              <Badge variant="outline" className="mt-1">
+                {virtualDesktop.typeVirtualDesktop || 'N/A'}
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Connection Instructions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Connection Instructions</CardTitle>
+          <CardDescription>
+            How to connect to your virtual desktop
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <h4 className="font-medium mb-2">Windows (Remote Desktop Connection)</h4>
+            <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
+              <li>Open Remote Desktop Connection (mstsc.exe)</li>
+              <li>Enter the IP address and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}:{virtualDesktop.portLocal}</code></li>
+              <li>Click "Connect" and enter the password when prompted</li>
+              <li>Or click the "Connect" button above to download an RDP file</li>
+            </ol>
+          </div>
+
+          <div>
+            <h4 className="font-medium mb-2">macOS (Microsoft Remote Desktop)</h4>
+            <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
+              <li>Install Microsoft Remote Desktop from the App Store</li>
+              <li>Add a new PC with IP: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}</code> and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.portLocal}</code></li>
+              <li>Connect and enter the password when prompted</li>
+            </ol>
+          </div>
+
+          <div>
+            <h4 className="font-medium mb-2">Linux (Remmina or similar)</h4>
+            <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
+              <li>Install Remmina or another RDP client</li>
+              <li>Create a new RDP connection with server: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}:{virtualDesktop.portLocal}</code></li>
+              <li>Connect and enter the password when prompted</li>
+            </ol>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -64,7 +64,6 @@ export const routeConfig: RouteConfig[] = [
     icon: Shield,
     description: 'Permission management',
     requiredPermissions: ['get_permission', 'permission', 'permissions'], // Any permission containing 'permission' or 'get_permission'
-    isAdminOnly: true
   },
   {
     path: '/projects',
@@ -95,6 +94,7 @@ export const routeConfig: RouteConfig[] = [
     icon: Monitor,
     description: 'Virtual desktop management',
     requiredPermissions: ['get_virtualDesktop', 'virtual', 'vdi', 'desktop'], // Any permission containing these terms or 'get_virtualDesktop'
+    isAdminOnly: true,
     children: [
       {
         path: '/virtual-desktops/:id',
@@ -109,6 +109,22 @@ export const routeConfig: RouteConfig[] = [
         icon: Monitor,
         description: 'Edit VDI configuration',
         requiredPermissions: ['update_virtualDesktop', 'vdi_edit', 'desktop_edit']
+      }
+    ]
+  },
+  {
+    path: '/vdesktops',
+    name: 'Virtual Desktops',
+    icon: Monitor,
+    description: 'Browse virtual desktops',
+    requiredPermissions: ['get_virtualDesktop', 'virtual', 'vdi', 'desktop'],
+    children: [
+      {
+        path: '/vdesktops/:id',
+        name: 'VDI Details',
+        icon: Monitor,
+        description: 'View virtual desktop details',
+        requiredPermissions: ['get_virtualDesktop', 'vdi_view', 'desktop_view']
       }
     ]
   },

@@ -1,4 +1,5 @@
 import { JobStatusBadge } from "@/components/common/job-status-badge";
+import { ProvisionJobStatusBadge } from "@/components/common/provision-job-status";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,14 @@ interface ColumnsProps {
       lastUpdated: number;
     }
   >;
+  provisionJobStatuses?: Record<
+    string,
+    {
+      status: "PENDING" | "RUNNING" | "SUCCESS" | "FAILED";
+      lastUpdated: number;
+      data?: any;
+    }
+  >;
 }
 
 export const createColumns = ({
@@ -38,6 +47,7 @@ export const createColumns = ({
   onConfig,
   onInstall,
   jobStatuses,
+  provisionJobStatuses = {},
 }: ColumnsProps): ColumnDef<VirtualDesktop>[] => [
   {
     accessorKey: "name",
@@ -131,7 +141,7 @@ export const createColumns = ({
   },
   {
     accessorKey: "status",
-    header: "Status",
+    header: "Job Status",
     cell: ({ row }) => {
       const virtualDesktop = row.original;
       const jobStatus = jobStatuses[virtualDesktop.id];
@@ -143,6 +153,34 @@ export const createColumns = ({
       return (
         <Badge variant="outline" className="text-gray-500">
           No Job
+        </Badge>
+      );
+    },
+  },
+  {
+    accessorKey: "provisionStatus",
+    header: "Provision Status",
+    cell: ({ row }) => {
+      const virtualDesktop = row.original;
+      // Try to find provision job status by virtual desktop ID or name
+      const provisionJobStatus = Object.values(provisionJobStatuses).find(
+        (status) => status.data?.virtualDesktops?.some(
+          (vd: any) => vd.id === virtualDesktop.id || vd.name === virtualDesktop.name
+        )
+      );
+
+      if (provisionJobStatus) {
+        return (
+          <ProvisionJobStatusBadge
+            status={provisionJobStatus.status}
+            data={provisionJobStatus.data}
+          />
+        );
+      }
+
+      return (
+        <Badge variant="outline" className="text-gray-500">
+          Ready
         </Badge>
       );
     },

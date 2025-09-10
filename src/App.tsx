@@ -23,6 +23,8 @@ import ProjectsPage from "./views/projects/page";
 import AddProjectPage from "./views/projects/add-project";
 import EditProjectPage from "./views/projects/edit-project";
 import VirtualDesktopsPage from "./views/virtual-desktops/page";
+import VDesktopsPage from "./views/vdesktops/page";
+import VDesktopsDetailPage from "./views/vdesktops/detail";
 import EditVirtualDesktopPage from "./views/virtual-desktops/edit-virtual-desktop";
 import VirtualDesktopDetailPage from "./views/virtual-desktops/virtual-desktop-detail";
 import AppsPage from "./views/apps/page";
@@ -67,9 +69,61 @@ function App() {
                     <Route path="/projects" element={<ProjectsPage />} />
                     <Route path="/projects/add" element={<AddProjectPage />} />
                     <Route path="/projects/:id/edit" element={<EditProjectPage />} />
-                    <Route path="/virtual-desktops" element={<VirtualDesktopsPage />} />
-                    <Route path="/virtual-desktops/:id" element={<VirtualDesktopDetailPage />} />
-                    <Route path="/virtual-desktops/:id/edit" element={<EditVirtualDesktopPage />} />
+                    <Route
+                      path="/virtual-desktops"
+                      element={
+                        <RequireAnyPermissionRoute
+                          permissions={["get_virtualDesktop", "virtual", "vdi", "desktop"]}
+                          redirectTo="/access-denied"
+                        >
+                          <VirtualDesktopsPage />
+                        </RequireAnyPermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/vdesktops"
+                      element={
+                        <RequireAnyPermissionRoute
+                          permissions={["get_virtualDesktop", "virtual", "vdi", "desktop"]}
+                          redirectTo="/access-denied"
+                        >
+                          <VDesktopsPage />
+                        </RequireAnyPermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/virtual-desktops/:id"
+                      element={
+                        <RequireAnyPermissionRoute
+                          permissions={["get_virtualDesktop", "vdi_view", "desktop_view"]}
+                          redirectTo="/access-denied"
+                        >
+                          <VirtualDesktopDetailPage />
+                        </RequireAnyPermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/virtual-desktops/:id/edit"
+                      element={
+                        <RequireAnyPermissionRoute
+                          permissions={["update_virtualDesktop", "vdi_edit", "desktop_edit"]}
+                          redirectTo="/access-denied"
+                        >
+                          <EditVirtualDesktopPage />
+                        </RequireAnyPermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/vdesktops/:id"
+                      element={
+                        <RequireAnyPermissionRoute
+                          permissions={["get_virtualDesktop", "vdi_view", "desktop_view"]}
+                          redirectTo="/access-denied"
+                        >
+                          <VDesktopsDetailPage />
+                        </RequireAnyPermissionRoute>
+                      }
+                    />
                     <Route path="/apps" element={<AppsPage />} />
                     
                     {/* Catch all route for protected area */}

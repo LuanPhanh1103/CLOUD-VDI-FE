@@ -219,7 +219,6 @@ export const PermissionDemo: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Conditional Rendering with Fallback */}
       <Card>
         <CardHeader>
           <CardTitle>Conditional Rendering with Fallback</CardTitle>

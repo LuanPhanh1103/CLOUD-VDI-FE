@@ -72,12 +72,15 @@ export default function AppsPage() {
   const defaultValues = useMemo<AppFormData>(
     () => ({
       code: "",
-      name: "", 
+      name: "",
       actionType: "CONFIG",
       winVersion: [],
       linuxVersion: [],
-      extraVars: [],
+      requiredVars: [],
       enabled: true,
+      runType: "ROLE",
+      roleName: "",
+      playbookPath: null,
     }),
     []
   );
@@ -151,8 +154,11 @@ export default function AppsPage() {
         actionType: app.actionType,
         winVersion: app.winVersion || [],
         linuxVersion: app.linuxVersion || [],
-        extraVars: app.extraVars || [],
+        requiredVars: app.requiredVars || [],
         enabled: app.enabled,
+        runType: app.runType,
+        roleName: app.roleName,
+        playbookPath: app.playbookPath,
       });
       setOpen(true);
     },
@@ -168,8 +174,11 @@ export default function AppsPage() {
       actionType: app.actionType,
       winVersion: app.winVersion || [],
       linuxVersion: app.linuxVersion || [],
-      extraVars: app.extraVars || [],
+      requiredVars: app.requiredVars || [],
       enabled: app.enabled,
+      runType: app.runType,
+      roleName: app.roleName,
+      playbookPath: app.playbookPath,
     });
     setOpen(true);
   }, [reset]);
@@ -233,12 +242,19 @@ export default function AppsPage() {
   const handleFormSubmit = useCallback(
     async (data: AppFormData) => {
       try {
+        // Format data to ensure roleName and playbookPath are properly set
+        const formattedData = {
+          ...data,
+          roleName: data.runType === 'ROLE' ? data.roleName : null,
+          playbookPath: data.runType === 'PLAYBOOK' ? data.playbookPath : null,
+        };
+
         if (isEdit && editingApp) {
-          await updateApp(editingApp.id, data);
+          await updateApp(editingApp.id, formattedData);
           toast.success("App updated successfully");
           // No need to fetchApps here since store already updates local state
         } else {
-          await createApp(data);
+          await createApp(formattedData);
           toast.success("App created successfully");
           // Refresh the list after creating new app
           fetchApps({ page: pagination.page, limit: pagination.limit });
@@ -577,10 +593,85 @@ export default function AppsPage() {
 
                 <FormField
                   control={form.control}
-                  name="extraVars"
+                  name="runType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Extra Variables</FormLabel>
+                      <FormLabel>Run Type *</FormLabel>
+                      <Select
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          // Clear the other field when switching
+                          if (value === 'ROLE') {
+                            form.setValue('playbookPath', null);
+                            form.setValue('roleName', '');
+                          } else {
+                            form.setValue('roleName', null);
+                            form.setValue('playbookPath', '');
+                          }
+                        }}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select run type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="ROLE">ROLE</SelectItem>
+                          <SelectItem value="PLAYBOOK">PLAYBOOK</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {form.watch('runType') === 'ROLE' && (
+                  <FormField
+                    control={form.control}
+                    name="roleName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Role Name *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter role name"
+                            {...field}
+                            value={field.value || ''}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {form.watch('runType') === 'PLAYBOOK' && (
+                  <FormField
+                    control={form.control}
+                    name="playbookPath"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Playbook Path *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter playbook path"
+                            {...field}
+                            value={field.value || ''}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                <FormField
+                  control={form.control}
+                  name="requiredVars"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Required Variables</FormLabel>
                       <FormControl>
                         <div className="space-y-2">
                           <div className="flex gap-2">

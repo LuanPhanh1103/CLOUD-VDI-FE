@@ -86,25 +86,50 @@ export const createAppColumns = ({ onDelete, onEdit }: AppColumnsProps): ColumnD
     },
   },
   {
-    accessorKey: 'extraVars',
-    header: 'Extra Variables',
+    accessorKey: 'requiredVars',
+    header: 'Required Variables',
     cell: ({ row }) => {
-      const extraVars = row.getValue('extraVars') as string[];
-      if (extraVars.length === 0) {
+      const requiredVars = row.getValue('requiredVars') as string[];
+      if (requiredVars?.length === 0) {
         return <span className="text-muted-foreground text-sm">None</span>;
       }
       return (
         <div className="flex flex-wrap gap-1">
-          {extraVars.slice(0, 2).map((variable, index) => (
+          {requiredVars?.slice(0, 2).map((variable, index) => (
             <Badge key={index} variant="outline" className="text-xs">
               {variable}
             </Badge>
           ))}
-          {extraVars.length > 2 && (
+          {requiredVars?.length > 2 && (
             <Badge variant="outline" className="text-xs">
-              +{extraVars.length - 2}
+              +{requiredVars?.length - 2}
             </Badge>
           )}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'runType',
+    header: 'Run Type',
+    cell: ({ row }) => {
+      const runType = row.getValue('runType') as string;
+      return (
+        <Badge variant={runType === 'ROLE' ? 'default' : 'secondary'}>
+          {runType}
+        </Badge>
+      );
+    },
+  },
+  {
+    accessorKey: 'roleName',
+    header: 'Role/Playbook',
+    cell: ({ row }) => {
+      const app = row.original;
+      const value = app.runType === 'ROLE' ? app.roleName : app.playbookPath;
+      return (
+        <div className="font-mono text-sm max-w-32 truncate" title={value || ''}>
+          {value || '-'}
         </div>
       );
     },

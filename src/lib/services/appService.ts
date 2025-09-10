@@ -2,7 +2,6 @@ import axiosClient from './axiosClient';
 import { App, PaginationParams, PaginatedResponse, ApiResponse, FilterParams } from '../../types';
 
 export const appService = {
-  // Lấy danh sách app với phân trang
   getApps: async (params: PaginationParams & FilterParams): Promise<PaginatedResponse<App>> => {
     const response = await axiosClient.get('/apps', { params });
     return response.data;

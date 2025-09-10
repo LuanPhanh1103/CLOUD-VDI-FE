@@ -395,12 +395,12 @@ export function VirtualDesktopActionDialog({
             </div>
           )}
 
-          {/* Extra Variables - Only for config action */}
-          {actionType === 'config' && selectedApp && selectedApp.extraVars && selectedApp.extraVars.length > 0 && (
+          {/* Required Variables - Only for config action */}
+          {actionType === 'config' && selectedApp && selectedApp.requiredVars && selectedApp.requiredVars.length > 0 && (
             <div className="space-y-4">
               <Label>Additional Configuration</Label>
               <div className="space-y-3">
-                {selectedApp.extraVars.map((varName) => (
+                {selectedApp.requiredVars.map((varName) => (
                   <div key={varName} className="space-y-2">
                     <Label htmlFor={varName} className="text-sm font-medium">
                       {varName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}

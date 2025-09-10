@@ -2,6 +2,8 @@ export * from "./auth";
 export * from "./user";
 export * from "./permission";
 export * from "./vitural-desktop";
+export * from "./flavor";
+export * from "./provision";
 export * from "./app";
 
 export interface PaginationParams {
@@ -31,6 +33,7 @@ export interface FilterParams {
   enabled?: boolean;
   winVersion?: string;
   linuxVersion?: string;
+  runType?: string;
 }
 
 export interface ApiResponse<T> {

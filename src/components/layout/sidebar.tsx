@@ -77,11 +77,18 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       visible: canViewProjects(),
     },
     {
+      path: '/vdesktops',
+      name: 'Virtual Desktops',
+      icon: Monitor,
+      description: 'Browse virtual desktops',
+      visible: canViewVirtualDesktops(),
+    },
+    {
       path: '/virtual-desktops',
       name: 'Virtual Desktops Admin',
       icon: Monitor,
       description: 'Virtual desktop management',
-      visible: canViewVirtualDesktops(),
+      visible: isAdmin(),
     },
     {
       path: '/apps',

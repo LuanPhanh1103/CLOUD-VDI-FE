@@ -25,6 +25,7 @@ import { VirtualDesktop } from "@/types/vitural-desktop";
 import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
 import { useJobStatus } from "@/hooks/useJobStatus";
 import { useAlertDialog } from "@/components/providers/alert-provider";
+import { useProvisionJobStatus } from "@/hooks/useProvisionJobStatus";
 
 export default function VirtualDesktopsPage() {
   const {
@@ -49,6 +50,7 @@ export default function VirtualDesktopsPage() {
   
   // Job status management
   const { jobStatuses, addJob } = useJobStatus();
+  const { jobStatuses: provisionJobStatuses } = useProvisionJobStatus();
   
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
@@ -159,11 +161,12 @@ export default function VirtualDesktopsPage() {
   }, [actionType, selectedVirtualDesktop, addJob, fetchData, pagination.page, pagination.limit]);
 
   // Create columns with all handlers and job statuses
-  const columns = createColumns({ 
+  const columns = createColumns({
     onDelete: handleDeleteVirtualDesktop,
     onConfig: handleConfigAction,
     onInstall: handleInstallAction,
-    jobStatuses
+    jobStatuses,
+    provisionJobStatuses
   });
 
   const handleClearFilters = useCallback(() => {

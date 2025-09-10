@@ -139,3 +139,33 @@ export const updateVirtualDesktopSchema = z.object({
 });
 
 export type UpdateVirtualDesktopFormData = z.infer<typeof updateVirtualDesktopSchema>;
+
+// Create Virtual Desktop validation schema
+export const createVirtualDesktopSchema = z.object({
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(200, "Name must be less than 200 characters"),
+  flavorId: z.string().min(1, "Flavor is required"),
+  projectId: z.string().min(1, "Project is required"),
+  userId: z.string().min(1, "User is required"),
+  volumeSize: z.number().min(10, "Volume size must be at least 10GB").max(1000, "Volume size must be less than 1000GB"),
+  hasGPU: z.enum(["YES", "NO"]),
+  typeVirtualDesktop: z.string().min(1, "Virtual desktop type is required"),
+  type: z.enum(["organization", "personal", "add-resource"]).default("organization"),
+  volType: z.string().default("SSD"),
+  baseVolId: z.string().min(1, "Base volume ID is required"),
+  count: z.number().min(1, "Count must be at least 1").max(10, "Count must be less than or equal to 10").default(1),
+  cpu: z.string().optional(),
+  gpu: z.string().optional(),
+  ram: z.string().optional(),
+  volumeType: z.string().min(1, "Volume type is required"),
+  apps: z.array(z.object({
+    code: z.string(),
+    actionType: z.enum(["INSTALL", "CONFIG"]),
+    winVersion: z.string(),
+    vars: z.record(z.string(), z.any()).default({}),
+  })).default([]),
+});
+
+export type CreateVirtualDesktopFormData = z.infer<typeof createVirtualDesktopSchema>;
