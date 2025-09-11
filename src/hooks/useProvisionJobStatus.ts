@@ -11,70 +11,145 @@ interface ProvisionJobStatusState {
 }
 
 const PROVISION_JOB_STATUS_KEY = "provision_job_status";
+const PROVISION_JOB_STATUS_BACKUP_KEY = "provision_job_status_backup";
 const POLLING_INTERVAL = 30000; // 30 seconds as requested
 
 export const useProvisionJobStatus = () => {
   const [jobStatuses, setJobStatuses] = useState<ProvisionJobStatusState>({});
   const [isPolling, setIsPolling] = useState(false);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const jobStatusesRef = useRef<ProvisionJobStatusState>({});
 
-  // Load job statuses from localStorage on mount
+  // Load job statuses from localStorage on mount and refresh them
   useEffect(() => {
-    const savedStatuses = localStorage.getItem(PROVISION_JOB_STATUS_KEY);
-    if (savedStatuses) {
-      try {
-        setJobStatuses(JSON.parse(savedStatuses));
-      } catch (error) {
-        console.error("Failed to parse provision job statuses from localStorage:", error);
+    const loadAndRefreshJobs = async () => {
+      let savedStatuses = localStorage.getItem(PROVISION_JOB_STATUS_KEY);
+      
+      // If main key is empty, try backup
+      if (!savedStatuses) {
+        console.log('Main provision_job_status not found, checking backup...');
+        savedStatuses = localStorage.getItem(PROVISION_JOB_STATUS_BACKUP_KEY);
+        if (savedStatuses) {
+          console.log('Restoring from backup...');
+          // Restore from backup to main key
+          localStorage.setItem(PROVISION_JOB_STATUS_KEY, savedStatuses);
+        }
       }
-    }
+      
+      if (savedStatuses) {
+        try {
+          const parsed = JSON.parse(savedStatuses) as ProvisionJobStatusState;
+          jobStatusesRef.current = parsed;
+          setJobStatuses(parsed);
+          
+          // Check if there are active jobs
+          const activeJobIds = Object.keys(parsed).filter(k => {
+            const job = parsed[k];
+            return job.status === 'PENDING' || job.status === 'RUNNING';
+          });
+          
+          if (activeJobIds.length > 0) {
+            console.log('Found active jobs on mount, refreshing statuses:', activeJobIds);
+            
+            // Refresh status for each active job
+            for (const jobId of activeJobIds) {
+              try {
+                const response = await provisionService.getJobStatus(jobId);
+                const jobData = response.data.result;
+                if (jobData) {
+                  console.log(`Refreshed job ${jobId}:`, jobData.status);
+                  updateJobStatus(jobId, jobData.status, jobData);
+                }
+              } catch (error) {
+                console.error(`Failed to refresh job status for ${jobId}:`, error);
+              }
+            }
+            
+            // Start polling after refresh
+            setTimeout(() => startPolling(), 500);
+          }
+        } catch (error) {
+          console.error("Failed to parse provision job statuses from localStorage:", error);
+        }
+      } else {
+        console.log('No provision job statuses found in localStorage');
+      }
+    };
+    
+    loadAndRefreshJobs();
   }, []);
 
-  // Save job statuses to localStorage whenever they change
   useEffect(() => {
-    localStorage.setItem(PROVISION_JOB_STATUS_KEY, JSON.stringify(jobStatuses));
+    const data = JSON.stringify(jobStatuses);
+    // Save to both main and backup keys
+    localStorage.setItem(PROVISION_JOB_STATUS_KEY, data);
+    localStorage.setItem(PROVISION_JOB_STATUS_BACKUP_KEY, data);
+    jobStatusesRef.current = jobStatuses;
   }, [jobStatuses]);
 
 
-  // Update job status
   const updateJobStatus = useCallback(
     (jobId: string, status: ProvisionJobStatus["result"]["status"], data?: ProvisionJobStatus["result"]) => {
-      setJobStatuses((prev) => ({
-        ...prev,
+      const next: ProvisionJobStatusState = {
+        ...jobStatusesRef.current,
         [jobId]: {
           status,
           lastUpdated: Date.now(),
           data,
         },
-      }));
+      };
+      jobStatusesRef.current = next;
+      const jsonData = JSON.stringify(next);
+      localStorage.setItem(PROVISION_JOB_STATUS_KEY, jsonData);
+      localStorage.setItem(PROVISION_JOB_STATUS_BACKUP_KEY, jsonData);
+      setJobStatuses(next);
     },
     []
   );
 
-  // Add a new job to track
   const addJob = useCallback(async (jobId: string) => {
-    setJobStatuses((prev) => ({
-      ...prev,
+    // Avoid duplicate jobs with same ID
+    if (jobStatusesRef.current[jobId]) {
+      console.log('Job already exists:', jobId);
+      return;
+    }
+    
+    console.log('Adding new job:', jobId);
+    
+    // Add job with PENDING status first
+    const next: ProvisionJobStatusState = {
+      ...jobStatusesRef.current,
       [jobId]: {
         status: "PENDING",
         lastUpdated: Date.now(),
       },
-    }));
+    };
+    jobStatusesRef.current = next;
+    const jsonData = JSON.stringify(next);
+    localStorage.setItem(PROVISION_JOB_STATUS_KEY, jsonData);
+    localStorage.setItem(PROVISION_JOB_STATUS_BACKUP_KEY, jsonData);
+    setJobStatuses(next);
+    
+    console.log('Job saved to localStorage:', jobId);
 
-    // Get job status immediately after adding
+    // Immediately pull status and update
     try {
+      console.log('Fetching initial job status for:', jobId);
       const response = await provisionService.getJobStatus(jobId);
       const jobData = response.data.result;
 
       if (jobData) {
+        console.log('Got job data:', jobData);
         updateJobStatus(jobId, jobData.status, jobData);
       }
     } catch (error) {
       console.error(`Failed to get initial job status for ${jobId}:`, error);
     }
+    
+    // Start polling immediately
+    startPolling();
   }, [updateJobStatus]);
 
-  // Remove a job from tracking
   const removeJob = useCallback((jobId: string) => {
     setJobStatuses((prev) => {
       const newStatuses = { ...prev };
@@ -83,7 +158,6 @@ export const useProvisionJobStatus = () => {
     });
   }, []);
 
-  // Check job status for a specific job
   const checkJobStatus = useCallback(
     async (jobId: string) => {
       try {
@@ -93,9 +167,8 @@ export const useProvisionJobStatus = () => {
         if (jobData) {
           updateJobStatus(jobId, jobData.status, jobData);
 
-          // If job is completed (SUCCESS or FAILED), remove it from tracking after some time
           if (jobData.status === "SUCCESS" || jobData.status === "FAILED") {
-            setTimeout(() => removeJob(jobId), 60000); // Remove after 1 minute
+            setTimeout(() => removeJob(jobId), 60000);
           }
         }
       } catch (error) {
@@ -105,24 +178,21 @@ export const useProvisionJobStatus = () => {
     [updateJobStatus, removeJob]
   );
 
-  // Start polling for all active jobs
   const startPolling = useCallback(() => {
     if (isPolling || pollingRef.current) return;
 
     setIsPolling(true);
     pollingRef.current = setInterval(() => {
-      const activeJobs = Object.keys(jobStatuses).filter(
-        (jobId) => {
-          const job = jobStatuses[jobId];
-          return job.status === "PENDING" || job.status === "RUNNING";
-        }
-      );
+      const currentStatuses = jobStatusesRef.current;
+      const activeJobs = Object.keys(currentStatuses).filter((jobId) => {
+        const job = currentStatuses[jobId];
+        return job.status === "PENDING" || job.status === "RUNNING";
+      });
 
       activeJobs.forEach((jobId) => {
         checkJobStatus(jobId);
       });
 
-      // Stop polling if no active jobs
       if (activeJobs.length === 0) {
         setIsPolling(false);
         if (pollingRef.current) {
@@ -131,7 +201,7 @@ export const useProvisionJobStatus = () => {
         }
       }
     }, POLLING_INTERVAL);
-  }, [isPolling, jobStatuses, checkJobStatus]);
+  }, [isPolling, checkJobStatus]);
 
   // Stop polling
   const stopPolling = useCallback(() => {
@@ -154,6 +224,20 @@ export const useProvisionJobStatus = () => {
       stopPolling();
     }
   }, [jobStatuses, isPolling, startPolling, stopPolling]);
+
+  // Sync updates from other tabs/components via storage events
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === PROVISION_JOB_STATUS_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue) as ProvisionJobStatusState;
+          setJobStatuses((prev) => ({ ...prev, ...parsed }));
+        } catch {}
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // Cleanup on unmount
   useEffect(() => {

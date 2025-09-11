@@ -25,6 +25,7 @@ import EditProjectPage from "./views/projects/edit-project";
 import VirtualDesktopsPage from "./views/virtual-desktops/page";
 import VDesktopsPage from "./views/vdesktops/page";
 import VDesktopsDetailPage from "./views/vdesktops/detail";
+import CreateVirtualDesktopPage from "./views/vdesktops/create";
 import EditVirtualDesktopPage from "./views/virtual-desktops/edit-virtual-desktop";
 import VirtualDesktopDetailPage from "./views/virtual-desktops/virtual-desktop-detail";
 import AppsPage from "./views/apps/page";
@@ -88,6 +89,17 @@ function App() {
                           redirectTo="/access-denied"
                         >
                           <VDesktopsPage />
+                        </RequireAnyPermissionRoute>
+                      }
+                    />
+                    <Route
+                      path="/vdesktops/create"
+                      element={
+                        <RequireAnyPermissionRoute
+                          permissions={["get_virtualDesktop", "virtual", "vdi", "desktop"]}
+                          redirectTo="/access-denied"
+                        >
+                          <CreateVirtualDesktopPage />
                         </RequireAnyPermissionRoute>
                       }
                     />

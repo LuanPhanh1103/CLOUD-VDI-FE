@@ -20,7 +20,7 @@ import { createColumns } from "./columns";
 import { projectService } from "@/lib/services/projectService";
 import { Project } from "@/types/project";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CreateVirtualDesktopDialog } from "./CreateVirtualDesktopDialog";
+import { useNavigate } from "react-router-dom";
 import { useProvisionJobStatus } from "@/hooks/useProvisionJobStatus";
 import { ProvisionJobsPanel } from "./ProvisionJobsPanel";
 
@@ -38,8 +38,7 @@ export default function VDesktopsPage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
   const [projects, setProjects] = useState<Project[]>([]);
   
-  // Create dialog state
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const navigate = useNavigate();
   
   // Provision job status management
   const { jobStatuses: provisionJobStatuses } = useProvisionJobStatus();
@@ -147,7 +146,7 @@ export default function VDesktopsPage() {
               Manage your virtual desktop instances
             </p>
           </div>
-          <Button onClick={() => setIsCreateDialogOpen(true)}>
+          <Button onClick={() => navigate('/vdesktops/create')}>
             <Plus className="h-4 w-4 mr-2" />
             Create Virtual Desktop
           </Button>
@@ -246,15 +245,7 @@ export default function VDesktopsPage() {
         </Card>
       </div>
 
-      {/* Create Virtual Desktop Dialog */}
-      <CreateVirtualDesktopDialog
-        open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
-        onSuccess={(jobId) => {
-          toast.success(`Virtual desktop creation job started: ${jobId}`);
-          // Don't fetch data here - ProvisionJobsPanel will handle refresh when job completes
-        }}
-      />
+      {/* Creation moved to dedicated page */}
     </>
   );
 }

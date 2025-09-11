@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -14,6 +14,7 @@ interface ProvisionJobsPanelProps {
 
 export function ProvisionJobsPanel({ onJobCompleted }: ProvisionJobsPanelProps) {
   const { jobStatuses, removeJob, startPolling, isPolling } = useProvisionJobStatus();
+  const notifiedRef = useRef<Record<string, 'SUCCESS' | 'FAILED'>>({});
 
   // Start polling when there are active jobs
   useEffect(() => {
@@ -26,23 +27,21 @@ export function ProvisionJobsPanel({ onJobCompleted }: ProvisionJobsPanelProps) 
     }
   }, [jobStatuses, startPolling]);
 
-  // Check for completed jobs and trigger callback
+  // Check for completed jobs and trigger callback (deduplicated toasts)
   useEffect(() => {
     Object.entries(jobStatuses).forEach(([jobId, job]) => {
+      const isTerminal = job.status === 'SUCCESS' || job.status === 'FAILED';
+      const alreadyNotified = notifiedRef.current[jobId] === job.status;
+      if (!isTerminal || alreadyNotified) return;
+
       if (job.status === 'SUCCESS' && job.data?.virtualDesktops) {
-        // Show success notification
         toast.success(`Virtual Desktop creation completed! Created ${job.data.successVMs} VMs successfully.`);
-
-        // Trigger callback to refresh VD list
         onJobCompleted?.();
-
-        // Auto-remove job after 5 seconds
+        notifiedRef.current[jobId] = 'SUCCESS';
         setTimeout(() => removeJob(jobId), 5000);
       } else if (job.status === 'FAILED') {
-        // Show error notification
         toast.error(`Virtual Desktop creation failed: ${job.data?.message || 'Unknown error'}`);
-
-        // Auto-remove job after 10 seconds for failed jobs
+        notifiedRef.current[jobId] = 'FAILED';
         setTimeout(() => removeJob(jobId), 10000);
       }
     });

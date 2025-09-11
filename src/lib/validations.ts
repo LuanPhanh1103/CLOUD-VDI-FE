@@ -146,6 +146,14 @@ export const createVirtualDesktopSchema = z.object({
     .string()
     .min(1, "Name is required")
     .max(200, "Name must be less than 200 characters"),
+  usernameOfVdi: z
+    .string()
+    .min(1, "VDI username is required")
+    .max(50, "VDI username must be less than 50 characters")
+    .regex(
+      /^[a-zA-Z0-9_-]+$/,
+      "VDI username can only contain letters, numbers, underscores, and hyphens"
+    ),
   flavorId: z.string().min(1, "Flavor is required"),
   projectId: z.string().min(1, "Project is required"),
   userId: z.string().min(1, "User is required"),

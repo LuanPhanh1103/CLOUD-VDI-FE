@@ -44,7 +44,7 @@ export default function VirtualDesktopDetail() {
     if (!virtualDesktop) return;
     
     // This could open RDP connection or show connection instructions
-    const rdpContent = `full address:s:${virtualDesktop.ipLocal}:${virtualDesktop.portLocal}
+    const rdpContent = `full address:s:${virtualDesktop.ipPublic}:${virtualDesktop.portPublic}
 username:s:Administrator
 prompt for credentials:i:1`;
     
@@ -129,7 +129,7 @@ prompt for credentials:i:1`;
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">IP Address & Port</label>
+              <label className="text-sm font-medium text-gray-700">Public IP & Port</label>
               <div className="flex items-center gap-2">
                 <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
                   {virtualDesktop.ipPublic}:{virtualDesktop.portPublic}
@@ -137,7 +137,23 @@ prompt for credentials:i:1`;
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => copyToClipboard(`${virtualDesktop.ipLocal}:${virtualDesktop.portLocal}`, 'Connection info')}
+                  onClick={() => copyToClipboard(`${virtualDesktop.ipPublic}:${virtualDesktop.portPublic}`, 'Connection info')}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Local IP & Port</label>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
+                  {virtualDesktop.ipLocal}:{virtualDesktop.portLocal}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => copyToClipboard(`${virtualDesktop.ipLocal}:${virtualDesktop.portLocal}`, 'Local connection info')}
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
@@ -214,7 +230,7 @@ prompt for credentials:i:1`;
 
             <Separator />
 
-            <div>
+            <div className="space-x-2">
               <label className="text-sm font-medium text-gray-700">Operating System</label>
               <Badge variant="outline" className="mt-1">
                 {virtualDesktop.typeVirtualDesktop || 'N/A'}
@@ -233,11 +249,27 @@ prompt for credentials:i:1`;
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Ownership & Project */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-medium text-gray-700">User</label>
+              <p className="text-sm text-gray-900 mt-1">
+                {virtualDesktop.user ? `${virtualDesktop.user.firstName} ${virtualDesktop.user.lastName} (@${virtualDesktop.user.username})` : 'N/A'}
+              </p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">Project</label>
+              <p className="text-sm text-gray-900 mt-1">
+                {virtualDesktop.project ? `${virtualDesktop.project.name}` : 'N/A'}
+              </p>
+            </div>
+          </div>
+
           <div>
             <h4 className="font-medium mb-2">Windows (Remote Desktop Connection)</h4>
             <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
               <li>Open Remote Desktop Connection (mstsc.exe)</li>
-              <li>Enter the IP address and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}:{virtualDesktop.portLocal}</code></li>
+              <li>Enter the IP address and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipPublic}:{virtualDesktop.portPublic}</code> (or local: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}:{virtualDesktop.portLocal}</code>)</li>
               <li>Click "Connect" and enter the password when prompted</li>
               <li>Or click the "Connect" button above to download an RDP file</li>
             </ol>
@@ -247,7 +279,7 @@ prompt for credentials:i:1`;
             <h4 className="font-medium mb-2">macOS (Microsoft Remote Desktop)</h4>
             <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
               <li>Install Microsoft Remote Desktop from the App Store</li>
-              <li>Add a new PC with IP: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}</code> and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.portLocal}</code></li>
+              <li>Add a new PC with IP: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipPublic}</code> and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.portPublic}</code> (or local IP/port)</li>
               <li>Connect and enter the password when prompted</li>
             </ol>
           </div>
@@ -256,9 +288,57 @@ prompt for credentials:i:1`;
             <h4 className="font-medium mb-2">Linux (Remmina or similar)</h4>
             <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
               <li>Install Remmina or another RDP client</li>
-              <li>Create a new RDP connection with server: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}:{virtualDesktop.portLocal}</code></li>
+              <li>Create a new RDP connection with server: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipPublic}:{virtualDesktop.portPublic}</code> (or local)</li>
               <li>Connect and enter the password when prompted</li>
             </ol>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Advanced Details */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Advanced Details</CardTitle>
+          <CardDescription>All fields returned by the API</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="text-sm font-medium text-gray-700">ID</label>
+              <p className="text-sm text-gray-900 break-all">{virtualDesktop.id}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">Instance ID</label>
+              <p className="text-sm text-gray-900 break-all">{virtualDesktop.idInstance}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">GPU Enabled</label>
+              <p className="text-sm text-gray-900">{virtualDesktop.hasGPU}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">Volume</label>
+              <p className="text-sm text-gray-900">{virtualDesktop.volumeSize} {virtualDesktop.volumeType}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">CPU</label>
+              <p className="text-sm text-gray-900">{virtualDesktop.cpu}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">RAM</label>
+              <p className="text-sm text-gray-900">{virtualDesktop.ram}</p>
+            </div>
+            {virtualDesktop.gpu && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">GPU</label>
+                <p className="text-sm text-gray-900">{virtualDesktop.gpu}</p>
+              </div>
+            )}
+            {virtualDesktop.typeVirtualDesktop && (
+              <div>
+                <label className="text-sm font-medium text-gray-700">OS</label>
+                <p className="text-sm text-gray-900">{virtualDesktop.typeVirtualDesktop}</p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

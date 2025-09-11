@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import React from "react";
 import { Toaster } from "sonner";
 import { Header } from "./header";
+import { JobStatusMonitor } from "@/components/JobStatusMonitor";
 import { Sidebar } from "./sidebar";
 
 interface ProtectedAppLayoutProps {
@@ -44,6 +45,14 @@ export function ProtectedAppLayout({ children }: ProtectedAppLayoutProps) {
               <div className="p-4 lg:p-6">{children}</div>
             </ErrorBoundary>
           </main>
+          {/* Global provision job monitor (persists across pages and refreshes) */}
+          <div className="px-4 lg:px-6 pb-4">
+            <JobStatusMonitor
+              onJobCompleted={() => {
+                // no-op here; individual pages can refresh their own lists
+              }}
+            />
+          </div>
         </div>
 
         {/* Toast notifications */}

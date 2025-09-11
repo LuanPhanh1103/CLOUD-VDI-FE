@@ -256,8 +256,6 @@ export default function AppsPage() {
         } else {
           await createApp(formattedData);
           toast.success("App created successfully");
-          // Refresh the list after creating new app
-          fetchApps({ page: pagination.page, limit: pagination.limit });
         }
         setOpen(false);
       } catch (error: any) {
@@ -669,46 +667,88 @@ export default function AppsPage() {
                 <FormField
                   control={form.control}
                   name="requiredVars"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Required Variables</FormLabel>
-                      <FormControl>
-                        <div className="space-y-2">
-                          <div className="flex gap-2">
-                            <Input
-                              placeholder="Add variable name (e.g., account_name, new_password)"
-                              value={field.value?.join(", ") || ""}
-                              onChange={(e) => {
-                                const vars = e.target.value
-                                  .split(",")
-                                  .map((v) => v.trim())
-                                  .filter((v) => v);
-                                field.onChange(vars);
-                              }}
-                            />
-                          </div>
-                          <p className="text-xs text-gray-500">
-                            Enter variable names separated by commas. These
-                            variables will be required when configuring the
-                            application.
-                          </p>
-                          {field.value && field.value.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                              {field.value.map((variable, index) => (
-                                <span
-                                  key={index}
-                                  className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
-                                >
-                                  {variable}
-                                </span>
-                              ))}
+                  render={({ field }) => {
+                    const [inputValue, setInputValue] = useState("");
+
+                    const addVariablesFromText = (text: string) => {
+                      const candidates = text
+                        .split(",")
+                        .map((v) => v.trim())
+                        .filter((v) => v.length > 0);
+                      if (candidates.length === 0) return;
+                      const current = field.value || [];
+                      const next = [...current];
+                      candidates.forEach((c) => {
+                        if (!next.includes(c)) next.push(c);
+                      });
+                      field.onChange(next);
+                    };
+
+                    const handleAdd = () => {
+                      addVariablesFromText(inputValue);
+                      setInputValue("");
+                    };
+
+                    const handleKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        handleAdd();
+                      } else if (e.key === "Backspace" && inputValue === "" && (field.value?.length || 0) > 0) {
+                        // quick remove last chip when input empty
+                        const next = (field.value || []).slice(0, -1);
+                        field.onChange(next);
+                      }
+                    };
+
+                    const removeAt = (index: number) => {
+                      const next = (field.value || []).filter((_, i) => i !== index);
+                      field.onChange(next);
+                    };
+
+                    return (
+                      <FormItem>
+                        <FormLabel>Required Variables</FormLabel>
+                        <FormControl>
+                          <div className="space-y-2">
+                            <div className="flex gap-2">
+                              <Input
+                                placeholder="Add variable name (e.g., account_name)"
+                                value={inputValue}
+                                onChange={(e) => setInputValue(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                              />
+                              <Button type="button" size="sm" onClick={handleAdd} disabled={!inputValue.trim()} className="px-3">
+                                <Plus className="h-4 w-4" />
+                              </Button>
                             </div>
-                          )}
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                            <p className="text-xs text-gray-500">
+                              Press Enter or comma to add. Click chip to remove.
+                            </p>
+                            {field.value && field.value.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {field.value.map((variable, index) => (
+                                  <span
+                                    key={index}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                                  >
+                                    {variable}
+                                    <button
+                                      type="button"
+                                      onClick={() => removeAt(index)}
+                                      className="ml-1 hover:bg-blue-200 rounded-full w-4 h-4 flex items-center justify-center"
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 <FormField

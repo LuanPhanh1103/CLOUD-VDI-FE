@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { useProvisionJobStatus } from "@/hooks/useProvisionJobStatus";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,13 +10,13 @@ import { CheckCircle, XCircle, Clock, Loader2, X, RefreshCw } from "lucide-react
 import { toast } from "sonner";
 
 interface JobStatusMonitorProps {
-  onJobCompleted?: () => void; // Callback to refresh VD list
+  onJobCompleted?: () => void; 
 }
 
 export function JobStatusMonitor({ onJobCompleted }: JobStatusMonitorProps) {
   const { jobStatuses, removeJob, startPolling, stopPolling, isPolling } = useProvisionJobStatus();
+  const notifiedRef = useRef<Record<string, 'SUCCESS' | 'FAILED'>>({});
 
-  // Start polling when component mounts and there are jobs
   useEffect(() => {
     const activeJobs = Object.keys(jobStatuses).filter(
       (jobId) => {
@@ -30,23 +30,20 @@ export function JobStatusMonitor({ onJobCompleted }: JobStatusMonitorProps) {
     }
   }, [jobStatuses, startPolling]);
 
-  // Check for completed jobs and trigger callback
   useEffect(() => {
     Object.entries(jobStatuses).forEach(([jobId, job]) => {
-      if (job.status === "SUCCESS" && job.data?.virtualDesktops) {
-        // Show success notification
+      const isTerminal = job.status === 'SUCCESS' || job.status === 'FAILED';
+      const alreadyNotified = notifiedRef.current[jobId] === job.status;
+      if (!isTerminal || alreadyNotified) return;
+
+      if (job.status === 'SUCCESS' && job.data?.virtualDesktops) {
         toast.success(`Virtual Desktop creation completed! Created ${job.data.successVMs} VMs successfully.`);
-        
-        // Trigger callback to refresh VD list
         onJobCompleted?.();
-        
-        // Auto-remove job after 5 seconds
+        notifiedRef.current[jobId] = 'SUCCESS';
         setTimeout(() => removeJob(jobId), 5000);
-      } else if (job.status === "FAILED") {
-        // Show error notification
+      } else if (job.status === 'FAILED') {
         toast.error(`Virtual Desktop creation failed: ${job.data?.message || 'Unknown error'}`);
-        
-        // Auto-remove job after 10 seconds for failed jobs
+        notifiedRef.current[jobId] = 'FAILED';
         setTimeout(() => removeJob(jobId), 10000);
       }
     });

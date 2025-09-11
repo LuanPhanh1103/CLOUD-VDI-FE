@@ -45,7 +45,7 @@ export const createColumns = ({
     accessorKey: "connection",
     header: "Connection Info",
     cell: ({ row }) => {
-      const { ipLocal, portLocal } = row.original;
+      const { ipPublic, portPublic } = row.original;
       
       const copyToClipboard = (text: string, label: string) => {
         navigator.clipboard.writeText(text);
@@ -55,11 +55,11 @@ export const createColumns = ({
       return (
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-mono text-gray-600">{ipLocal}:{portLocal}</span>
+            <span className="text-sm font-mono text-gray-600">{ipPublic}:{portPublic}</span>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => copyToClipboard(`${ipLocal}:${portLocal}`, 'Connection info')}
+              onClick={() => copyToClipboard(`${ipPublic}:${portPublic}`, 'Connection info')}
               className="h-6 w-6 p-0"
             >
               <Copy className="h-3 w-3" />
