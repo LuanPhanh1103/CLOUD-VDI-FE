@@ -155,7 +155,6 @@ export default function VDesktopsPage() {
         {/* Provision Jobs Panel */}
         <ProvisionJobsPanel
           onJobCompleted={() => {
-            // Refresh the virtual desktops list when job completes
             fetchData(pagination.page, pagination.limit);
           }}
         />

@@ -154,7 +154,7 @@ function App() {
         <Toaster
           position="top-right"
           toastOptions={{
-            duration: 4000,
+            duration: 6000,
             style: {
               background: "white",
               border: "1px solid #e5e7eb",

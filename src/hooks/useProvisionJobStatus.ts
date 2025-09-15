@@ -152,9 +152,14 @@ export const useProvisionJobStatus = () => {
 
   const removeJob = useCallback((jobId: string) => {
     setJobStatuses((prev) => {
-      const newStatuses = { ...prev };
-      delete newStatuses[jobId];
-      return newStatuses;
+      const updated = { ...prev };
+      delete updated[jobId];
+      // keep refs and storage in sync immediately
+      jobStatusesRef.current = updated;
+      const jsonData = JSON.stringify(updated);
+      localStorage.setItem(PROVISION_JOB_STATUS_KEY, jsonData);
+      localStorage.setItem(PROVISION_JOB_STATUS_BACKUP_KEY, jsonData);
+      return updated;
     });
   }, []);
 
@@ -212,6 +217,15 @@ export const useProvisionJobStatus = () => {
     }
   }, []);
 
+  // Clear all jobs from state and localStorage
+  const clearAllJobs = useCallback(() => {
+    stopPolling();
+    jobStatusesRef.current = {};
+    setJobStatuses({});
+    localStorage.removeItem(PROVISION_JOB_STATUS_KEY);
+    localStorage.removeItem(PROVISION_JOB_STATUS_BACKUP_KEY);
+  }, [stopPolling]);
+
   // Auto-start polling when there are active jobs
   useEffect(() => {
     const hasActiveJobs = Object.values(jobStatuses).some(
@@ -231,7 +245,9 @@ export const useProvisionJobStatus = () => {
       if (e.key === PROVISION_JOB_STATUS_KEY && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue) as ProvisionJobStatusState;
-          setJobStatuses((prev) => ({ ...prev, ...parsed }));
+          // replace local state with storage value to avoid resurrecting removed jobs
+          jobStatusesRef.current = parsed;
+          setJobStatuses(parsed);
         } catch {}
       }
     };
@@ -254,5 +270,6 @@ export const useProvisionJobStatus = () => {
     startPolling,
     stopPolling,
     isPolling,
+    clearAllJobs,
   };
 };

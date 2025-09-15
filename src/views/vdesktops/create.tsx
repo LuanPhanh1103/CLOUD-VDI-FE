@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ export default function CreateVirtualDesktopPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [apps, setApps] = useState<App[]>([]);
+  const [volumes, setVolumes] = useState<Array<{ id: string; name: string }>>([]);
   const [selectedProject, setSelectedProject] = useState<string>("");
   const [selectedFlavor, setSelectedFlavor] = useState<Flavor | null>(null);
   const [selectedApps, setSelectedApps] = useState<Array<{
@@ -67,6 +68,7 @@ export default function CreateVirtualDesktopPage() {
     loadFlavors();
     loadProjects();
     loadApps();
+    loadVolumes();
   }, []);
 
   useEffect(() => {
@@ -111,6 +113,64 @@ export default function CreateVirtualDesktopPage() {
     } catch (error) {
       console.error('Failed to load apps:', error);
       toast.error('Failed to load apps');
+    }
+  };
+
+  const loadVolumes = async () => {
+    try {
+      const response = await openstackService.getVolumes({ page: 1, size: 100 });
+      const list = response.data.result?.data || [];
+      setVolumes(list);
+    } catch (error) {
+      console.error('Failed to load volumes:', error);
+      toast.error('Failed to load volumes');
+    }
+  };
+
+  const parseVolumeName = (name: string) => {
+    // Expected: bu_cloud_{volume type}_{Virtual desktop}_phase3_{VirtualDestop Type}
+    // Example: bu_cloud_SSD_Admin_phase3_win_11
+    const parts = name.split('_');
+    // Ensure minimal length and prefix
+    if (parts.length < 6 || parts[0] !== 'bu' || parts[1] !== 'cloud') {
+      return null;
+    }
+    const volumeType = parts[2];
+    const vdiUsername = parts[3];
+    // parts[4] expected 'phase3' (can be ignored)
+    const virtualDesktopTypeRaw = parts.slice(5).join('_');
+    // Map virtualDesktopTypeRaw to form's typeVirtualDesktop options
+    // If contains 'win', make 'win 22' or 'win 19' by digits; if contains 'ubuntu', 'ubuntu 20'
+    let typeVirtualDesktop = form.getValues('typeVirtualDesktop');
+    const lower = virtualDesktopTypeRaw.toLowerCase();
+    if (lower.includes('win')) {
+      if (lower.includes('22')) typeVirtualDesktop = 'win 22';
+      else if (lower.includes('19')) typeVirtualDesktop = 'win 19';
+      else if (lower.includes('11')) typeVirtualDesktop = 'win 11';
+      else typeVirtualDesktop = 'win 22';
+    } else if (lower.includes('ubuntu')) {
+      if (lower.includes('20')) typeVirtualDesktop = 'ubuntu 20';
+      else typeVirtualDesktop = 'ubuntu 20';
+    }
+    return { volumeType, vdiUsername, typeVirtualDesktop } as {
+      volumeType: string;
+      vdiUsername: string;
+      typeVirtualDesktop: string;
+    };
+  };
+
+  const handleBaseVolumeChange = (volumeId: string) => {
+    form.setValue('baseVolId', volumeId);
+    const vol = volumes.find(v => v.id === volumeId);
+    if (vol) {
+      const parsed = parseVolumeName(vol.name);
+      if (parsed) {
+        // Set volume type fields if present in form: both volType and volumeType seem to exist
+        form.setValue('volType', parsed.volumeType);
+        form.setValue('volumeType', parsed.volumeType);
+        form.setValue('usernameOfVdi', parsed.vdiUsername);
+        form.setValue('typeVirtualDesktop', parsed.typeVirtualDesktop as any);
+      }
     }
   };
 
@@ -306,7 +366,7 @@ export default function CreateVirtualDesktopPage() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Virtual Desktop Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select type" />
@@ -314,6 +374,7 @@ export default function CreateVirtualDesktopPage() {
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="win 22">Windows 2022</SelectItem>
+                      <SelectItem value="win 11">Windows 11</SelectItem>
                       <SelectItem value="win 19">Windows 2019</SelectItem>
                       <SelectItem value="ubuntu 20">Ubuntu 20</SelectItem>
                     </SelectContent>
@@ -493,9 +554,16 @@ export default function CreateVirtualDesktopPage() {
             name="baseVolId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Base Volume ID</FormLabel>
+                <FormLabel>Base Volume</FormLabel>
                 <FormControl>
-                  <Input placeholder="0183dbab-1a64-4be7-a0c5-f8f8270c32a3" {...field} />
+                  <SingleSelectSearchable
+                    options={volumes.map((v) => ({ value: v.id, label: v.name }))}
+                    value={field.value}
+                    onChange={handleBaseVolumeChange}
+                    placeholder="Select base volume..."
+                    searchPlaceholder="Search volumes..."
+                    emptyText="No volumes found."
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

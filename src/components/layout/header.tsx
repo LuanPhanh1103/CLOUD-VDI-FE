@@ -6,6 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { MobileMenuButton } from './sidebar';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useRegionStore } from '@/stores/region-store';
+import { GLOBAL_CONFIGS } from '@/configs/global-configs';
 
 interface HeaderProps {
   onMobileMenuToggle: () => void;
@@ -77,6 +80,9 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
     ? breadcrumbs[breadcrumbs.length - 1].title 
     : 'Dashboard';
 
+  const { currentRegion, setRegion } = useRegionStore();
+  const regions = GLOBAL_CONFIGS.REGIONS;
+
   return (
     <header className="bg-white border-b border-gray-200 px-4 py-3 lg:px-6">
       <div className="flex items-center justify-between">
@@ -110,8 +116,21 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
           </h1>
         </div>
 
-        {/* Right side - Search + Notifications */}
+        {/* Right side - Region + Search + Notifications */}
         <div className="flex items-center space-x-4">
+          {/* Region selector */}
+          <div className="hidden md:block">
+            <Select value={currentRegion} onValueChange={setRegion}>
+              <SelectTrigger size="sm" className="w-[180px]">
+                <SelectValue aria-label="Region" placeholder="Select region" />
+              </SelectTrigger>
+              <SelectContent>
+                {regions.map((r) => (
+                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           {/* Search */}
           <div className="hidden md:block relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />

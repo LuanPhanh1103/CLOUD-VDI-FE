@@ -53,4 +53,24 @@ export const virtualDesktopService = {
   // Get job details
   getJobDetail: (jobId: string) =>
     axiosClient.get<ApiResponse<JobDetail>>(`/api/jobs/detail/${jobId}`),
+
+  // Download RDP file
+  downloadRdp: (
+    params: {
+      ipAddress: string;
+      port: string | number;
+      username?: string;
+      fileName?: string;
+    }
+  ) =>
+    axiosClient.get(`/generateRdp/downloadRdp`, {
+      params: {
+        ipAddress: params.ipAddress,
+        port: params.port,
+        username: params.username ?? 'Administration',
+        // Only send fileName if provided
+        ...(params.fileName ? { fileName: params.fileName } : {}),
+      },
+      responseType: 'blob',
+    }),
 };

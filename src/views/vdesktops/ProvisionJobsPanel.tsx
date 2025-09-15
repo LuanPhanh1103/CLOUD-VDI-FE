@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { ProvisionJobStatusBadge } from '@/components/common/provision-job-status';
 import { useProvisionJobStatus } from '@/hooks/useProvisionJobStatus';
-import { Clock, CheckCircle, XCircle, Loader2, X, RefreshCw } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Loader2, X, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface ProvisionJobsPanelProps {
@@ -13,7 +13,7 @@ interface ProvisionJobsPanelProps {
 }
 
 export function ProvisionJobsPanel({ onJobCompleted }: ProvisionJobsPanelProps) {
-  const { jobStatuses, removeJob, startPolling, isPolling } = useProvisionJobStatus();
+  const { jobStatuses, removeJob, startPolling, isPolling, clearAllJobs } = useProvisionJobStatus();
   const notifiedRef = useRef<Record<string, 'SUCCESS' | 'FAILED'>>({});
 
   // Start polling when there are active jobs
@@ -72,9 +72,19 @@ export function ProvisionJobsPanel({ onJobCompleted }: ProvisionJobsPanelProps) 
               Track the status of virtual desktop creation jobs
             </CardDescription>
           </div>
-          <Badge variant="outline">
-            {activeJobs.length} Active
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline">
+              {activeJobs.length} Active
+            </Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => clearAllJobs()}
+            >
+              <Trash2 className="h-4 w-4 mr-1" />
+              Clear Jobs
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">

@@ -3,9 +3,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VirtualDesktop } from "@/types/vitural-desktop";
 import { ColumnDef } from "@tanstack/react-table";
-import { ExternalLink, Copy } from "lucide-react";
+import { ExternalLink, Copy, Trash2, Download, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { openstackService } from "@/lib/services/openstackService";
+import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import React from "react";
+import { useAlertDialog } from "@/components/providers/alert-provider";
 
 interface ColumnsProps {
   provisionJobStatuses?: Record<
@@ -102,18 +115,6 @@ export const createColumns = ({
     },
   },
   {
-    accessorKey: "hasGPU",
-    header: "GPU",
-    cell: ({ row }) => {
-      const hasGPU = row.original.hasGPU;
-      return (
-        <Badge variant={hasGPU === "YES" ? "default" : "secondary"}>
-          {hasGPU === "YES" ? "Yes" : "No"}
-        </Badge>
-      );
-    },
-  },
-  {
     accessorKey: "typeVirtualDesktop",
     header: "OS Type",
     cell: ({ row }) => {
@@ -125,34 +126,7 @@ export const createColumns = ({
       );
     },
   },
-  {
-    accessorKey: "provisionStatus",
-    header: "Status",
-    cell: ({ row }) => {
-      const virtualDesktop = row.original;
-      // Try to find provision job status by virtual desktop ID or name
-      const provisionJobStatus = Object.values(provisionJobStatuses).find(
-        (status) => status.data?.virtualDesktops?.some(
-          (vd: any) => vd.id === virtualDesktop.id || vd.name === virtualDesktop.name
-        )
-      );
 
-      if (provisionJobStatus) {
-        return (
-          <ProvisionJobStatusBadge 
-            status={provisionJobStatus.status} 
-            data={provisionJobStatus.data}
-          />
-        );
-      }
-
-      return (
-        <Badge variant="default" className="bg-green-100 text-green-800 border-green-200">
-          Ready
-        </Badge>
-      );
-    },
-  },
   {
     accessorKey: "project",
     header: "Project",
@@ -171,23 +145,106 @@ export const createColumns = ({
     header: "Actions",
     cell: ({ row }) => {
       const virtualDesktop = row.original;
+      const { showAlert } = useAlertDialog();
+      const [open, setOpen] = React.useState(false);
+      const [fileName, setFileName] = React.useState("");
       
       const handleConnect = () => {
         // This could open RDP connection or show connection instructions
         toast.info("Opening connection instructions...");
       };
 
+      const handleDownloadRdp = async () => {
+        try {
+          const res = await virtualDesktopService.downloadRdp({
+            ipAddress: virtualDesktop.ipPublic,
+            port: virtualDesktop.portPublic,
+            username: 'Administration',
+            fileName: fileName?.trim() ? fileName.trim() : undefined,
+          });
+          const blob = new Blob([res.data], { type: 'application/x-rdp' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          const suggested = fileName?.trim() ? fileName.trim() : `${virtualDesktop.name}.rdp`;
+          a.download = suggested.endsWith('.rdp') ? suggested : `${suggested}.rdp`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+          toast.success('Downloading RDP file');
+          setOpen(false);
+        } catch (e: any) {
+          const msg = e?.response?.data?.message || e?.message || 'Failed to download RDP';
+          toast.error(msg);
+        }
+      };
+
       return (
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleConnect}
-            className="h-8"
-          >
-            <ExternalLink className="h-3 w-3 mr-1" />
-            Connect
-          </Button>
+        <div className="flex items-center">
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem onClick={handleConnect} className="cursor-pointer">
+                  <ExternalLink className="h-3 w-3 mr-2" />
+                  Connect
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setOpen(true)} className="cursor-pointer">
+                  <Download className="h-3 w-3 mr-2" />
+                  Download RDP
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-red-600 focus:text-red-600 cursor-pointer"
+                  onClick={() => {
+                    showAlert({
+                      title: "Xóa máy ảo?",
+                      description: `Bạn chắc chắn muốn xóa ${virtualDesktop.name}?`,
+                      confirmText: "Xóa",
+                      cancelText: "Hủy",
+                      variant: "destructive",
+                      onConfirm: async () => {
+                        try {
+                          await openstackService.deleteInstance(virtualDesktop.idInstance, virtualDesktop.user.id);
+                          toast.success("Đã gửi yêu cầu xóa máy ảo");
+                        } catch (e: any) {
+                          const msg = e?.response?.data?.message || e?.message || "Xóa thất bại";
+                          toast.error(msg);
+                        }
+                      }
+                    });
+                  }}
+                >
+                  <Trash2 className="h-3 w-3 mr-2" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Download RDP file</DialogTitle>
+              </DialogHeader>
+              <div className="grid gap-4 py-2">
+                <div className="text-sm text-gray-600">
+                  IP: <span className="font-mono">{virtualDesktop.ipPublic}:{virtualDesktop.portPublic}</span>
+                </div>
+                <Input
+                  placeholder="Optional filename (e.g. my-desktop)"
+                  value={fileName}
+                  onChange={(e) => setFileName(e.target.value)}
+                />
+              </div>
+              <DialogFooter>
+                <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button onClick={handleDownloadRdp}>Download</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       );
     },

@@ -1,5 +1,4 @@
 import { JobStatusBadge } from "@/components/common/job-status-badge";
-import { ProvisionJobStatusBadge } from "@/components/common/provision-job-status";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,17 +7,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { usePermissions } from "@/hooks/usePermissions";
 import { VirtualDesktop } from "@/types/vitural-desktop";
 import { ColumnDef } from "@tanstack/react-table";
-import {
-  Download,
-  Edit,
-  MoreHorizontal,
-  Settings,
-  Trash2
-} from "lucide-react";
+import { Download, Edit, MoreHorizontal, Settings, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { usePermissions } from "@/hooks/usePermissions";
 
 interface ColumnsProps {
   onDelete: (id: string) => void;
@@ -158,34 +151,6 @@ export const createColumns = ({
     },
   },
   {
-    accessorKey: "provisionStatus",
-    header: "Provision Status",
-    cell: ({ row }) => {
-      const virtualDesktop = row.original;
-      // Try to find provision job status by virtual desktop ID or name
-      const provisionJobStatus = Object.values(provisionJobStatuses).find(
-        (status) => status.data?.virtualDesktops?.some(
-          (vd: any) => vd.id === virtualDesktop.id || vd.name === virtualDesktop.name
-        )
-      );
-
-      if (provisionJobStatus) {
-        return (
-          <ProvisionJobStatusBadge
-            status={provisionJobStatus.status}
-            data={provisionJobStatus.data}
-          />
-        );
-      }
-
-      return (
-        <Badge variant="outline" className="text-gray-500">
-          Ready
-        </Badge>
-      );
-    },
-  },
-  {
     id: "actions",
     header: "Actions",
     cell: ({ row }) => {
@@ -221,7 +186,7 @@ export const createColumns = ({
                 Install Apps
               </DropdownMenuItem>
             )}
-            {canDelete('virtualDesktop') && (
+            {canDelete("virtualDesktop") && (
               <DropdownMenuItem
                 className="text-red-600"
                 onClick={() => onDelete(virtualDesktop.id)}

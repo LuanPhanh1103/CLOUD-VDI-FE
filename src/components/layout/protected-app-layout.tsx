@@ -4,7 +4,6 @@ import { LoaderCircle } from "lucide-react";
 import React from "react";
 import { Toaster } from "sonner";
 import { Header } from "./header";
-import { JobStatusMonitor } from "@/components/JobStatusMonitor";
 import { Sidebar } from "./sidebar";
 
 interface ProtectedAppLayoutProps {
@@ -28,38 +27,27 @@ export function ProtectedAppLayout({ children }: ProtectedAppLayoutProps) {
   return (
     <ErrorBoundary>
       <div className="h-screen flex overflow-hidden bg-gray-50">
-        {/* Sidebar with permissions */}
         <Sidebar
           isOpen={sidebarOpen}
           onToggle={() => setSidebarOpen(!sidebarOpen)}
         />
 
-        {/* Main content area */}
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Header */}
           <Header onMobileMenuToggle={() => setSidebarOpen(!sidebarOpen)} />
 
-          {/* Page content */}
           <main className="flex-1 overflow-auto">
             <ErrorBoundary>
               <div className="p-4 lg:p-6">{children}</div>
             </ErrorBoundary>
           </main>
-          {/* Global provision job monitor (persists across pages and refreshes) */}
-          <div className="px-4 lg:px-6 pb-4">
-            <JobStatusMonitor
-              onJobCompleted={() => {
-                // no-op here; individual pages can refresh their own lists
-              }}
-            />
-          </div>
         </div>
 
         {/* Toast notifications */}
         <Toaster
           position="top-right"
           toastOptions={{
-            duration: 4000,
+            duration: 6000,
             style: {
               background: "white",
               border: "1px solid #e5e7eb",

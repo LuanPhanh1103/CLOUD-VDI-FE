@@ -8,6 +8,8 @@ import { useVirtualDesktopsStore } from '@/stores/virtual-desktops-store';
 import { VirtualDesktop } from '@/types/vitural-desktop';
 import { ArrowLeft, Copy, ExternalLink, Monitor, Settings, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { openstackService } from '@/lib/services/openstackService';
+import { useAlertDialog } from '@/components/providers/alert-provider';
 
 export default function VirtualDesktopDetail() {
   const { id } = useParams<{ id: string }>();
@@ -15,6 +17,7 @@ export default function VirtualDesktopDetail() {
   const { getVirtualDesktopById } = useVirtualDesktopsStore();
   const [virtualDesktop, setVirtualDesktop] = useState<VirtualDesktop | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { showAlert } = useAlertDialog();
 
   useEffect(() => {
     const loadVirtualDesktop = async () => {
@@ -59,6 +62,27 @@ prompt for credentials:i:1`;
     URL.revokeObjectURL(url);
     
     toast.success('RDP file downloaded');
+  };
+
+  const handleDelete = () => {
+    if (!virtualDesktop) return;
+    showAlert({
+      title: 'Xóa máy ảo?',
+      description: `Bạn chắc chắn muốn xóa ${virtualDesktop.name}?`,
+      confirmText: 'Xóa',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          await openstackService.deleteInstance(virtualDesktop.idInstance, virtualDesktop.user.id);
+          toast.success('Đã gửi yêu cầu xóa máy ảo');
+          navigate('/vdesktops');
+        } catch (e: any) {
+          const msg = e?.response?.data?.message || e?.message || 'Xóa thất bại';
+          toast.error(msg);
+        }
+      },
+    });
   };
 
   if (isLoading) {
@@ -111,6 +135,10 @@ prompt for credentials:i:1`;
           <Button onClick={handleConnect}>
             <ExternalLink className="h-4 w-4 mr-2" />
             Connect
+          </Button>
+          <Button variant="destructive" onClick={handleDelete}>
+            <Trash2 className="h-4 w-4 mr-2" />
+            Delete
           </Button>
         </div>
       </div>
