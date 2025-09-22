@@ -37,6 +37,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { usePermissions } from "@/hooks/usePermissions";
 import { toast } from "sonner";
+import { useRegionStore } from "@/stores/region-store";
 
 export default function EditProjectPage() {
   const { id } = useParams();
@@ -51,6 +52,7 @@ export default function EditProjectPage() {
     isLoading,
   } = useProjectsStore();
   const { users, fetchData } = useUsersStore();
+  const { currentRegion } = useRegionStore();
 
   // Separate loading states
   const [isUpdatingProject, setIsUpdatingProject] = useState(false);
@@ -103,6 +105,12 @@ export default function EditProjectPage() {
     
     loadUsers();
   }, [id, getProjectById, fetchData]);
+
+  // Refetch project when region changes
+  useEffect(() => {
+    if (!id) return;
+    getProjectById(id);
+  }, [currentRegion]);
 
   useEffect(() => {
     if (selectedProject) {
@@ -313,167 +321,13 @@ export default function EditProjectPage() {
           <Card>
             <CardHeader>
               <CardTitle>Members</CardTitle>
-              <CardDescription>Add or remove project members</CardDescription>
+              <CardDescription>Manage members on a separate page</CardDescription>
             </CardHeader>
             <CardContent>
-              {canCreateProjectMembers() && (
-              <Form {...memberForm}>
-                <form
-                  onSubmit={memberForm.handleSubmit(async (data) => {
-                    try {
-                      setIsAddingMember(true);
-                      await addMember(id, data as any);
-                      toast.success("Member added successfully");
-                      // Refresh project data to get updated members list
-                      try {
-                        await getProjectById(id);
-                      } catch (error) {
-                        console.error('Failed to refresh project data:', error);
-                      }
-                      // Reset form
-                      memberForm.reset({
-                        userId: "",
-                        projectRole: ProjectRole.MEMBER,
-                      });
-                      // Clear search results
-                      setSearchableUsers([]);
-                    } catch (error: any) {
-                      const errorMessage = error?.response?.data?.message || error?.message || "Failed to add member";
-                      toast.error(errorMessage);
-                      console.error('Failed to add member:', error);
-                    } finally {
-                      setIsAddingMember(false);
-                    }
-                  })}
-                  className="space-y-4"
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={memberForm.control}
-                      name="userId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>User</FormLabel>
-                          <FormControl>
-                            <SingleSelectSearchable
-                              options={
-                                searchableUsers.length > 0
-                                  ? searchableUsers
-                                  : availableUserOptions
-                              }
-                              value={field.value}
-                              onChange={field.onChange}
-                              onSearch={handleUserSearch}
-                              isLoading={isSearching}
-                              searchDelay={300}
-                              minSearchLength={2}
-                              placeholder="Select user"
-                              searchPlaceholder="Search users..."
-                              emptyText="No users found"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={memberForm.control}
-                      name="projectRole"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Role</FormLabel>
-                          <FormControl>
-                            <Select
-                              value={field.value}
-                              onValueChange={field.onChange}
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select role" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value={ProjectRole.MEMBER}>
-                                  Member
-                                </SelectItem>
-                                <SelectItem value={ProjectRole.OWNER}>
-                                  Owner
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <div className="flex justify-end">
-                    {canCreateProjectMembers() && (
-                      <Button
-                        type="submit"
-                        disabled={isAddingMember}
-                      >
-                        {isAddingMember ? "Adding..." : "Add Member"}
-                      </Button>
-                    )}
-                  </div>
-                </form>
-              </Form>
-              )}
-
-              <div className="mt-6 space-y-3">
-                {(selectedProject?.members ?? []).map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex items-center justify-between border rounded-xl p-3"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                        <span className="text-sm font-medium text-blue-600">
-                          {member.firstName.charAt(0)}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="font-medium">
-                          {member.firstName} {member.lastName}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {member.email}
-                        </div>
-                      </div>
-                    </div>
-                    <div>
-                      {canDeleteProjectMembers() && (
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={async () => {
-                            try {
-                              setIsRemovingMember(member.id);
-                              await removeMember(id, member.id);
-                              toast.success("Member removed successfully");
-                              // Refresh project data to get updated members list
-                              try {
-                                await getProjectById(id);
-                              } catch (error) {
-                                console.error('Failed to refresh project data:', error);
-                              }
-                              // Clear search results
-                              setSearchableUsers([]);
-                            } catch (error: any) {
-                              const errorMessage = error?.response?.data?.message || error?.message || "Failed to remove member";
-                              toast.error(errorMessage);
-                              console.error('Failed to remove member:', error);
-                            } finally {
-                              setIsRemovingMember(null);
-                            }
-                          }}
-                          disabled={isRemovingMember === member.id}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
+              <div className="flex justify-end">
+                <Button variant="secondary" onClick={() => navigate(`/projects/${id}/members`)}>
+                  Go to Members Management
+                </Button>
               </div>
             </CardContent>
           </Card>

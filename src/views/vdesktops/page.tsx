@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useNavigate } from "react-router-dom";
 import { useProvisionJobStatus } from "@/hooks/useProvisionJobStatus";
 import { ProvisionJobsPanel } from "./ProvisionJobsPanel";
+import { useRegionStore } from "@/stores/region-store";
 
 export default function VDesktopsPage() {
   const {
@@ -42,6 +43,7 @@ export default function VDesktopsPage() {
   
   // Provision job status management
   const { jobStatuses: provisionJobStatuses } = useProvisionJobStatus();
+  const { currentRegion } = useRegionStore();
   
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
@@ -75,6 +77,18 @@ export default function VDesktopsPage() {
       fetchData(1, pagination.limit, filters);
     }
   }, [debouncedSearchTerm, selectedProjectId, fetchData, setFilters]);
+
+  // Refetch when region changes
+  useEffect(() => {
+    const filters: any = {};
+    if (debouncedSearchTerm.trim() !== '') filters.search = debouncedSearchTerm.trim();
+    if (selectedProjectId && selectedProjectId !== "all") filters.projectId = selectedProjectId;
+    if (Object.keys(filters).length === 0) {
+      fetchData(1, pagination.limit);
+    } else {
+      fetchData(1, pagination.limit, filters);
+    }
+  }, [currentRegion]);
 
   const handleSearchChange = useCallback((value: string) => {
     setSearchTerm(value);
@@ -116,7 +130,6 @@ export default function VDesktopsPage() {
     }
   }, [debouncedSearchTerm, selectedProjectId, pagination.limit, fetchData]);
 
-  // Handle page size change
   const handlePageSizeChange = useCallback((pageSize: number) => {
     const filters: any = {};
     
@@ -155,7 +168,18 @@ export default function VDesktopsPage() {
         {/* Provision Jobs Panel */}
         <ProvisionJobsPanel
           onJobCompleted={() => {
-            fetchData(pagination.page, pagination.limit);
+            const currentFilters: any = {};
+            if (debouncedSearchTerm.trim() !== '') {
+              currentFilters.search = debouncedSearchTerm.trim();
+            }
+            if (selectedProjectId && selectedProjectId !== "all") {
+              currentFilters.projectId = selectedProjectId;
+            }
+            if (Object.keys(currentFilters).length === 0) {
+              fetchData(pagination.page, pagination.limit);
+            } else {
+              fetchData(pagination.page, pagination.limit, currentFilters);
+            }
           }}
         />
 

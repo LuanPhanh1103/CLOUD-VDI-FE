@@ -93,7 +93,7 @@ export const createProjectColumns = ({
             {canCreateProjectMembers() && (
               <DropdownMenuItem onClick={() => onAddMember(project.id)}>
                 <UserPlus className="h-4 w-4 mr-2" />
-                Add Project Member
+                Manage Members
               </DropdownMenuItem>
             )}
             {canDelete('project') && (

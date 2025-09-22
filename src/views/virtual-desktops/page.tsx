@@ -26,6 +26,7 @@ import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
 import { useJobStatus } from "@/hooks/useJobStatus";
 import { useAlertDialog } from "@/components/providers/alert-provider";
 import { useProvisionJobStatus } from "@/hooks/useProvisionJobStatus";
+import { useRegionStore } from "@/stores/region-store";
 
 export default function VirtualDesktopsPage() {
   const {
@@ -51,6 +52,7 @@ export default function VirtualDesktopsPage() {
   // Job status management
   const { jobStatuses, addJob } = useJobStatus();
   const { jobStatuses: provisionJobStatuses } = useProvisionJobStatus();
+  const { currentRegion } = useRegionStore();
   
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
@@ -84,6 +86,18 @@ export default function VirtualDesktopsPage() {
       fetchData(1, pagination.limit, filters);
     }
   }, [debouncedSearchTerm, selectedProjectId, fetchData, setFilters]);
+
+  // Refetch when region changes
+  useEffect(() => {
+    const filters: any = {};
+    if (debouncedSearchTerm.trim() !== '') filters.search = debouncedSearchTerm.trim();
+    if (selectedProjectId && selectedProjectId !== "all") filters.projectId = selectedProjectId;
+    if (Object.keys(filters).length === 0) {
+      fetchData(1, pagination.limit);
+    } else {
+      fetchData(1, pagination.limit, filters);
+    }
+  }, [currentRegion]);
 
   const handleSearchChange = useCallback((value: string) => {
     setSearchTerm(value);

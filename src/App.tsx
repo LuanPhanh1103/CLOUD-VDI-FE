@@ -22,6 +22,7 @@ import "./index.css";
 import ProjectsPage from "./views/projects/page";
 import AddProjectPage from "./views/projects/add-project";
 import EditProjectPage from "./views/projects/edit-project";
+import ProjectMembersPage from "./views/projects/members";
 import VirtualDesktopsPage from "./views/virtual-desktops/page";
 import VDesktopsPage from "./views/vdesktops/page";
 import VDesktopsDetailPage from "./views/vdesktops/detail";
@@ -70,6 +71,7 @@ function App() {
                     <Route path="/projects" element={<ProjectsPage />} />
                     <Route path="/projects/add" element={<AddProjectPage />} />
                     <Route path="/projects/:id/edit" element={<EditProjectPage />} />
+                    <Route path="/projects/:id/members" element={<ProjectMembersPage />} />
                     <Route
                       path="/virtual-desktops"
                       element={

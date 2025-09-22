@@ -96,14 +96,13 @@ export const createColumns = ({
     },
   },
   {
-    accessorKey: "hasGPU",
-    header: "GPU",
+    accessorKey: "portPublic",
+    header: "Public Port",
     cell: ({ row }) => {
-      const hasGPU = row.original.hasGPU;
       return (
-        <Badge variant={hasGPU === "YES" ? "default" : "secondary"}>
-          {hasGPU === "YES" ? "Yes" : "No"}
-        </Badge>
+        <span className="text-sm text-gray-600 font-mono">
+          {row.original.portPublic}
+        </span>
       );
     },
   },

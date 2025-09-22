@@ -31,7 +31,6 @@ function generateBreadcrumbs(pathname: string) {
   const segments = pathname.split('/').filter(Boolean);
   const breadcrumbs = [];
 
-  // Always start with Dashboard if not on dashboard
   if (pathname !== '/dashboard') {
     breadcrumbs.push({
       title: 'Dashboard',
@@ -40,7 +39,6 @@ function generateBreadcrumbs(pathname: string) {
     });
   }
 
-  // Build breadcrumbs based on path segments
   let currentPath = '';
   for (let i = 0; i < segments.length; i++) {
     currentPath += `/${segments[i]}`;
@@ -53,7 +51,6 @@ function generateBreadcrumbs(pathname: string) {
         isActive: i === segments.length - 1
       });
     } else {
-      // Handle dynamic routes (like /users/123)
       const dynamicPath = currentPath.replace(/\/[^/]+$/, '/[id]');
       const dynamicConfig = breadcrumbConfig[dynamicPath];
       
@@ -75,7 +72,6 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
   const pathname = location.pathname;
   const breadcrumbs = generateBreadcrumbs(pathname);
 
-  // Get page title from breadcrumbs
   const pageTitle = breadcrumbs.length > 0 
     ? breadcrumbs[breadcrumbs.length - 1].title 
     : 'Dashboard';
@@ -86,11 +82,9 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
   return (
     <header className="bg-white border-b border-gray-200 px-4 py-3 lg:px-6">
       <div className="flex items-center justify-between">
-        {/* Left side - Mobile menu + Breadcrumbs */}
         <div className="flex items-center space-x-4">
           <MobileMenuButton onClick={onMobileMenuToggle} />
           
-          {/* Breadcrumbs */}
           <nav className="hidden sm:flex items-center space-x-2 text-sm">
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={crumb.href}>
@@ -110,15 +104,12 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
             ))}
           </nav>
 
-          {/* Page title for mobile */}
           <h1 className="text-lg font-semibold text-gray-900 sm:hidden">
             {pageTitle}
           </h1>
         </div>
 
-        {/* Right side - Region + Search + Notifications */}
         <div className="flex items-center space-x-4">
-          {/* Region selector */}
           <div className="hidden md:block">
             <Select value={currentRegion} onValueChange={setRegion}>
               <SelectTrigger size="sm" className="w-[180px]">
@@ -131,7 +122,6 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
               </SelectContent>
             </Select>
           </div>
-          {/* Search */}
           <div className="hidden md:block relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input
@@ -141,7 +131,6 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
             />
           </div>
 
-          {/* Notifications */}
           <Button variant="ghost" size="sm" className="relative">
             <Bell className="h-5 w-5" />
             <Badge 
@@ -153,7 +142,6 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
             <span className="sr-only">Notifications</span>
           </Button>
 
-          {/* Settings */}
           <Button variant="ghost" size="sm" asChild>
             <Link to="/settings">
               <Settings className="h-5 w-5" />
@@ -163,7 +151,6 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
         </div>
       </div>
 
-      {/* Mobile search */}
       <div className="mt-3 md:hidden">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />

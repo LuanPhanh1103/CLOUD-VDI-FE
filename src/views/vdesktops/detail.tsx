@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useVirtualDesktopsStore } from '@/stores/virtual-desktops-store';
 import { VirtualDesktop } from '@/types/vitural-desktop';
-import { ArrowLeft, Copy, ExternalLink, Monitor, Settings, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, Monitor, Settings, Trash2, Edit } from 'lucide-react';
 import { toast } from 'sonner';
 import { openstackService } from '@/lib/services/openstackService';
 import { useAlertDialog } from '@/components/providers/alert-provider';
@@ -132,6 +132,10 @@ prompt for credentials:i:1`;
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => navigate(`/virtual-desktops/${virtualDesktop.id}/edit`)}>
+            <Edit className="h-4 w-4 mr-2" />
+            Edit
+          </Button>
           <Button onClick={handleConnect}>
             <ExternalLink className="h-4 w-4 mr-2" />
             Connect

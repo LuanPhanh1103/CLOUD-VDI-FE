@@ -1,14 +1,13 @@
-import { ProvisionJobStatusBadge } from "@/components/common/provision-job-status";
+import { useAlertDialog } from "@/components/providers/alert-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { VirtualDesktop } from "@/types/vitural-desktop";
-import { ColumnDef } from "@tanstack/react-table";
-import { ExternalLink, Copy, Trash2, Download, MoreHorizontal } from "lucide-react";
-import { Link } from "react-router-dom";
-import { toast } from "sonner";
-import { openstackService } from "@/lib/services/openstackService";
-import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,8 +16,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { openstackService } from "@/lib/services/openstackService";
+import { virtualDesktopService } from "@/lib/services/virtualDesktopService";
+import { VirtualDesktop } from "@/types/vitural-desktop";
+import { ColumnDef } from "@tanstack/react-table";
+import {
+  Copy,
+  Download,
+  Edit,
+  ExternalLink,
+  MoreHorizontal,
+  Trash2,
+} from "lucide-react";
 import React from "react";
-import { useAlertDialog } from "@/components/providers/alert-provider";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 interface ColumnsProps {
   provisionJobStatuses?: Record<
@@ -59,7 +71,7 @@ export const createColumns = ({
     header: "Connection Info",
     cell: ({ row }) => {
       const { ipPublic, portPublic } = row.original;
-      
+
       const copyToClipboard = (text: string, label: string) => {
         navigator.clipboard.writeText(text);
         toast.success(`${label} copied to clipboard`);
@@ -68,11 +80,15 @@ export const createColumns = ({
       return (
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-mono text-gray-600">{ipPublic}:{portPublic}</span>
+            <span className="text-sm font-mono text-gray-600">
+              {ipPublic}:{portPublic}
+            </span>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => copyToClipboard(`${ipPublic}:${portPublic}`, 'Connection info')}
+              onClick={() =>
+                copyToClipboard(`${ipPublic}:${portPublic}`, "Connection info")
+              }
               className="h-6 w-6 p-0"
             >
               <Copy className="h-3 w-3" />
@@ -83,7 +99,7 @@ export const createColumns = ({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => copyToClipboard(row.original.password, 'Password')}
+              onClick={() => copyToClipboard(row.original.password, "Password")}
               className="h-6 w-6 p-0"
             >
               <Copy className="h-3 w-3" />
@@ -106,7 +122,9 @@ export const createColumns = ({
               <div>RAM: {ram}</div>
             </div>
             <div>
-              <div>Storage: {volumeSize} {volumeType}</div>
+              <div>
+                Storage: {volumeSize} {volumeType}
+              </div>
               {gpu && <div>GPU: {gpu}</div>}
             </div>
           </div>
@@ -135,7 +153,7 @@ export const createColumns = ({
       // This would need to be populated from the API response
       return (
         <span className="text-sm text-gray-600">
-          {virtualDesktop.project ? `${virtualDesktop.project.name}` : 'N/A'}
+          {virtualDesktop.project ? `${virtualDesktop.project.name}` : "N/A"}
         </span>
       );
     },
@@ -148,34 +166,60 @@ export const createColumns = ({
       const { showAlert } = useAlertDialog();
       const [open, setOpen] = React.useState(false);
       const [fileName, setFileName] = React.useState("");
-      
-      const handleConnect = () => {
-        // This could open RDP connection or show connection instructions
-        toast.info("Opening connection instructions...");
-      };
+      const [username, setUsername] = React.useState("");
 
       const handleDownloadRdp = async () => {
         try {
+          const trimmedUsername = username.trim();
+          if (!trimmedUsername) {
+            toast.error("Vui lòng nhập Username để tải RDP");
+            return;
+          }
           const res = await virtualDesktopService.downloadRdp({
             ipAddress: virtualDesktop.ipPublic,
             port: virtualDesktop.portPublic,
-            username: 'Administration',
+            username: trimmedUsername,
             fileName: fileName?.trim() ? fileName.trim() : undefined,
           });
-          const blob = new Blob([res.data], { type: 'application/x-rdp' });
+          const blob = new Blob([res.data], { type: "application/x-rdp" });
           const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
+          const a = document.createElement("a");
           a.href = url;
-          const suggested = fileName?.trim() ? fileName.trim() : `${virtualDesktop.name}.rdp`;
-          a.download = suggested.endsWith('.rdp') ? suggested : `${suggested}.rdp`;
+          const suggested = fileName?.trim()
+            ? fileName.trim()
+            : `${virtualDesktop.name}.rdp`;
+          a.download = suggested.endsWith(".rdp")
+            ? suggested
+            : `${suggested}.rdp`;
           document.body.appendChild(a);
           a.click();
           a.remove();
           window.URL.revokeObjectURL(url);
-          toast.success('Downloading RDP file');
+          toast.success("Downloading RDP file");
           setOpen(false);
         } catch (e: any) {
-          const msg = e?.response?.data?.message || e?.message || 'Failed to download RDP';
+          const msg =
+            e?.response?.data?.message ||
+            e?.message ||
+            "Failed to download RDP";
+          toast.error(msg);
+        }
+      };
+
+      const handleOpenNoVnc = async () => {
+        try {
+          const res = await openstackService.getNoVncUrl(
+            virtualDesktop.idInstance
+          );
+          const url = res?.data?.result?.url;
+          if (!url) {
+            toast.error("Không lấy được liên kết noVNC");
+            return;
+          }
+          window.open(url, "_blank", "noopener,noreferrer");
+        } catch (e: any) {
+          const msg =
+            e?.response?.data?.message || e?.message || "Mở noVNC thất bại";
           toast.error(msg);
         }
       };
@@ -190,11 +234,27 @@ export const createColumns = ({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={handleConnect} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={handleOpenNoVnc}
+                  className="cursor-pointer"
+                >
                   <ExternalLink className="h-3 w-3 mr-2" />
-                  Connect
+                  Open noVNC
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setOpen(true)} className="cursor-pointer">
+                <DropdownMenuItem asChild>
+                  <Link
+                    to={`/virtual-desktops/${virtualDesktop.id}/edit`}
+                    className="cursor-pointer"
+                  >
+                    <Edit className="h-3 w-3 mr-2" />
+                    Edit
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() => setOpen(true)}
+                  className="cursor-pointer"
+                >
                   <Download className="h-3 w-3 mr-2" />
                   Download RDP
                 </DropdownMenuItem>
@@ -210,13 +270,19 @@ export const createColumns = ({
                       variant: "destructive",
                       onConfirm: async () => {
                         try {
-                          await openstackService.deleteInstance(virtualDesktop.idInstance, virtualDesktop.user.id);
+                          await openstackService.deleteInstance(
+                            virtualDesktop.idInstance,
+                            virtualDesktop.user.id
+                          );
                           toast.success("Đã gửi yêu cầu xóa máy ảo");
                         } catch (e: any) {
-                          const msg = e?.response?.data?.message || e?.message || "Xóa thất bại";
+                          const msg =
+                            e?.response?.data?.message ||
+                            e?.message ||
+                            "Xóa thất bại";
                           toast.error(msg);
                         }
-                      }
+                      },
                     });
                   }}
                 >
@@ -231,8 +297,16 @@ export const createColumns = ({
               </DialogHeader>
               <div className="grid gap-4 py-2">
                 <div className="text-sm text-gray-600">
-                  IP: <span className="font-mono">{virtualDesktop.ipPublic}:{virtualDesktop.portPublic}</span>
+                  IP:{" "}
+                  <span className="font-mono">
+                    {virtualDesktop.ipPublic}:{virtualDesktop.portPublic}
+                  </span>
                 </div>
+                <Input
+                  placeholder="Username (bắt buộc, ví dụ: Administrator)"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
                 <Input
                   placeholder="Optional filename (e.g. my-desktop)"
                   value={fileName}
@@ -240,8 +314,12 @@ export const createColumns = ({
                 />
               </div>
               <DialogFooter>
-                <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button onClick={handleDownloadRdp}>Download</Button>
+                <Button variant="secondary" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleDownloadRdp} disabled={!username.trim()}>
+                  Download
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>

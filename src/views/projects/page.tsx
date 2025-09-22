@@ -13,6 +13,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { createProjectColumns } from "./columns";
 import { useAlertDialog } from "@/components/providers/alert-provider";
+import { useRegionStore } from "@/stores/region-store";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function ProjectsPage() {
@@ -45,6 +46,7 @@ export default function ProjectsPage() {
 
   const { showAlert } = useAlertDialog();
   const { canCreateProjects } = usePermissions();
+  const { currentRegion } = useRegionStore();
 
   const handleDelete = useCallback(async (id: string) => {
     showAlert({
@@ -67,7 +69,7 @@ export default function ProjectsPage() {
   }, [showAlert, deleteProject, fetchData, pagination.page, pagination.limit]);
 
   const handleAddMember = useCallback((projectId: string) => {
-    navigate(`/projects/${projectId}/edit`);
+    navigate(`/projects/${projectId}/members`);
   }, [navigate]);
 
   const columns = createProjectColumns({ onDelete: handleDelete, onAddMember: handleAddMember });
@@ -108,6 +110,16 @@ export default function ProjectsPage() {
       fetchData(1, pageSize);
     }
   }, [debouncedSearchTerm, fetchData]);
+
+  // Refetch when region changes
+  useEffect(() => {
+    if (debouncedSearchTerm.trim() !== '') {
+      const currentFilters = { search: debouncedSearchTerm.trim() } as any;
+      fetchData(1, pagination.limit, currentFilters);
+    } else {
+      fetchData(1, pagination.limit);
+    }
+  }, [currentRegion]);
 
   return (
     <>

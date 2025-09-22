@@ -85,6 +85,13 @@ export const routeConfig: RouteConfig[] = [
         icon: FolderKanban,
         description: 'Edit existing project',
         requiredPermissions: ['update_project', 'project_update', 'project_edit']
+      },
+      {
+        path: '/projects/:id/members',
+        name: 'Project Members',
+        icon: FolderKanban,
+        description: 'Manage project members',
+        requiredPermissions: ['update_project', 'project_member', 'project_edit']
       }
     ]
   },

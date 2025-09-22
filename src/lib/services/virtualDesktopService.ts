@@ -59,7 +59,7 @@ export const virtualDesktopService = {
     params: {
       ipAddress: string;
       port: string | number;
-      username?: string;
+      username: string; // now required
       fileName?: string;
     }
   ) =>
@@ -67,8 +67,7 @@ export const virtualDesktopService = {
       params: {
         ipAddress: params.ipAddress,
         port: params.port,
-        username: params.username ?? 'Administration',
-        // Only send fileName if provided
+        username: params.username,
         ...(params.fileName ? { fileName: params.fileName } : {}),
       },
       responseType: 'blob',

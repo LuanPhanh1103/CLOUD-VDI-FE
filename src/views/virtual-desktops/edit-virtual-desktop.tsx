@@ -175,20 +175,26 @@ export default function EditVirtualDesktopPage() {
                   name="userId"
                   control={control}
                   render={({ field }) => (
-                                                    <SingleSelectSearchable
-                                  placeholder="Search and select a user..."
-                                  options={users.map(user => ({
-                                    value: user.id,
-                                    label: `${user.firstName} ${user.lastName} (${user.email})`
-                                  }))}
-                                  value={field.value}
-                                  onChange={(value) => {
-                                    field.onChange(value);
-                                    setValue('userId', value);
-                                  }}
-                                  onSearch={loadUsers}
-                                  isLoading={isLoadingUsers}
-                                />
+                    <SingleSelectSearchable
+                      placeholder="Search and select a user..."
+                      options={users.map(user => {
+                        const roleNames = Array.isArray(user.roles) && user.roles.length
+                          ? user.roles.map(r => r.name).join(', ')
+                          : '';
+                        const roleSuffix = roleNames ? ` - ${roleNames}` : '';
+                        return {
+                          value: user.id,
+                          label: `${user.firstName} ${user.lastName} (${user.email})${roleSuffix}`,
+                        };
+                      })}
+                      value={field.value}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        setValue('userId', value);
+                      }}
+                      onSearch={loadUsers}
+                      isLoading={isLoadingUsers}
+                    />
                   )}
                 />
                 {errors.userId && (

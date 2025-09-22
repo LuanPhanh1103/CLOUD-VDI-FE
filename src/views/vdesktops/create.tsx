@@ -1,42 +1,71 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SingleSelectSearchable } from "@/components/ui/single-select-searchable";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { createVirtualDesktopSchema, type CreateVirtualDesktopFormData } from "@/lib/validations";
-import { openstackService } from "@/lib/services/openstackService";
-import { provisionService } from "@/lib/services/provisionService";
-import { projectService } from "@/lib/services/projectService";
+import { useProvisionJobStatus } from "@/hooks/useProvisionJobStatus";
 import { appService } from "@/lib/services/appService";
+import { openstackService } from "@/lib/services/openstackService";
+import { projectService } from "@/lib/services/projectService";
+import { provisionService } from "@/lib/services/provisionService";
+import {
+  createVirtualDesktopSchema,
+  type CreateVirtualDesktopFormData,
+} from "@/lib/validations";
+import { App } from "@/types/app";
 import { Flavor } from "@/types/flavor";
 import { Project } from "@/types/project";
 import { User } from "@/types/user";
-import { App } from "@/types/app";
-import { toast } from "sonner";
-import { Loader2, Plus, X, ArrowLeft } from "lucide-react";
-import { useProvisionJobStatus } from "@/hooks/useProvisionJobStatus";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft, Loader2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function CreateVirtualDesktopPage() {
   const navigate = useNavigate();
+  const { isAdmin } = usePermissions();
+  const isAdminUser = isAdmin();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [flavors, setFlavors] = useState<Flavor[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [apps, setApps] = useState<App[]>([]);
-  const [volumes, setVolumes] = useState<Array<{ id: string; name: string }>>([]);
+  const [volumes, setVolumes] = useState<Array<{ id: string; name: string }>>(
+    []
+  );
   const [selectedProject, setSelectedProject] = useState<string>("");
   const [selectedFlavor, setSelectedFlavor] = useState<Flavor | null>(null);
-  const [selectedApps, setSelectedApps] = useState<Array<{
-    code: string;
-    actionType: "INSTALL" | "CONFIG";
-    winVersion: string;
-    vars: Record<string, any>;
-  }>>([]);
+  const [selectedApps, setSelectedApps] = useState<
+    Array<{
+      code: string;
+      actionType: "INSTALL" | "CONFIG";
+      winVersion: string;
+      vars: Record<string, any>;
+    }>
+  >([]);
   const [editingAppIndex, setEditingAppIndex] = useState<number | null>(null);
 
   const { addJob, checkJobStatus } = useProvisionJobStatus();
@@ -52,7 +81,7 @@ export default function CreateVirtualDesktopPage() {
       volumeSize: 30,
       hasGPU: "NO",
       typeVirtualDesktop: "win 22",
-      type: "organization",
+      type: isAdminUser ? "organization" : "add-resource",
       volType: "SSD",
       baseVolId: "0183dbab-1a64-4be7-a0c5-f8f8270c32a3",
       count: 1,
@@ -71,6 +100,13 @@ export default function CreateVirtualDesktopPage() {
     loadVolumes();
   }, []);
 
+  // Enforce provision type for non-admin users
+  useEffect(() => {
+    if (!isAdminUser) {
+      form.setValue("type", "add-resource");
+    }
+  }, [isAdminUser]);
+
   useEffect(() => {
     if (selectedProject) {
       loadProjectUsers(selectedProject);
@@ -84,8 +120,8 @@ export default function CreateVirtualDesktopPage() {
       const response = await openstackService.getFlavors();
       setFlavors(response.data.result.data || []);
     } catch (error) {
-      console.error('Failed to load flavors:', error);
-      toast.error('Failed to load flavors');
+      console.error("Failed to load flavors:", error);
+      toast.error("Failed to load flavors");
     }
   };
 
@@ -94,13 +130,13 @@ export default function CreateVirtualDesktopPage() {
       const response = await projectService.getProjects({ page: 1, limit: 50 });
       setProjects(response.data.result.data || []);
     } catch (error) {
-      console.error('Failed to load projects:', error);
-      toast.error('Failed to load projects');
+      console.error("Failed to load projects:", error);
+      toast.error("Failed to load projects");
     }
   };
 
   const loadProjectUsers = async (projectId: string) => {
-    const project = projects.find(p => p.id === projectId);
+    const project = projects.find((p) => p.id === projectId);
     if (project) {
       setUsers(project.members || []);
     }
@@ -108,49 +144,51 @@ export default function CreateVirtualDesktopPage() {
 
   const loadApps = async () => {
     try {
-      const response = await appService.getApps({ page: 1, limit: 50, enabled: true });
+      const response = await appService.getApps({
+        page: 1,
+        limit: 50,
+        enabled: true,
+      });
       setApps(response.result?.data || []);
     } catch (error) {
-      console.error('Failed to load apps:', error);
-      toast.error('Failed to load apps');
+      console.error("Failed to load apps:", error);
+      toast.error("Failed to load apps");
     }
   };
 
   const loadVolumes = async () => {
     try {
-      const response = await openstackService.getVolumes({ page: 1, size: 100 });
+      const response = await openstackService.getVolumes({
+        page: 1,
+        size: 100,
+      });
       const list = response.data.result?.data || [];
       setVolumes(list);
     } catch (error) {
-      console.error('Failed to load volumes:', error);
-      toast.error('Failed to load volumes');
+      console.error("Failed to load volumes:", error);
+      toast.error("Failed to load volumes");
     }
   };
 
   const parseVolumeName = (name: string) => {
-    // Expected: bu_cloud_{volume type}_{Virtual desktop}_phase3_{VirtualDestop Type}
-    // Example: bu_cloud_SSD_Admin_phase3_win_11
-    const parts = name.split('_');
-    // Ensure minimal length and prefix
-    if (parts.length < 6 || parts[0] !== 'bu' || parts[1] !== 'cloud') {
+    const parts = name.split("_");
+    if (parts.length < 6 || parts[0] !== "bu" || parts[1] !== "cloud") {
       return null;
     }
     const volumeType = parts[2];
     const vdiUsername = parts[3];
-    // parts[4] expected 'phase3' (can be ignored)
-    const virtualDesktopTypeRaw = parts.slice(5).join('_');
-    // Map virtualDesktopTypeRaw to form's typeVirtualDesktop options
-    // If contains 'win', make 'win 22' or 'win 19' by digits; if contains 'ubuntu', 'ubuntu 20'
-    let typeVirtualDesktop = form.getValues('typeVirtualDesktop');
+    const virtualDesktopTypeRaw = parts.slice(5).join("_");
+
+    let typeVirtualDesktop = form.getValues("typeVirtualDesktop");
     const lower = virtualDesktopTypeRaw.toLowerCase();
-    if (lower.includes('win')) {
-      if (lower.includes('22')) typeVirtualDesktop = 'win 22';
-      else if (lower.includes('19')) typeVirtualDesktop = 'win 19';
-      else if (lower.includes('11')) typeVirtualDesktop = 'win 11';
-      else typeVirtualDesktop = 'win 22';
-    } else if (lower.includes('ubuntu')) {
-      if (lower.includes('20')) typeVirtualDesktop = 'ubuntu 20';
-      else typeVirtualDesktop = 'ubuntu 20';
+    if (lower.includes("win")) {
+      if (lower.includes("22")) typeVirtualDesktop = "win 22";
+      else if (lower.includes("19")) typeVirtualDesktop = "win 19";
+      else if (lower.includes("11")) typeVirtualDesktop = "win 11";
+      else typeVirtualDesktop = "win 22";
+    } else if (lower.includes("ubuntu")) {
+      if (lower.includes("20")) typeVirtualDesktop = "ubuntu 20";
+      else typeVirtualDesktop = "ubuntu 20";
     }
     return { volumeType, vdiUsername, typeVirtualDesktop } as {
       volumeType: string;
@@ -160,69 +198,78 @@ export default function CreateVirtualDesktopPage() {
   };
 
   const handleBaseVolumeChange = (volumeId: string) => {
-    form.setValue('baseVolId', volumeId);
-    const vol = volumes.find(v => v.id === volumeId);
+    form.setValue("baseVolId", volumeId);
+    const vol = volumes.find((v) => v.id === volumeId);
     if (vol) {
       const parsed = parseVolumeName(vol.name);
       if (parsed) {
         // Set volume type fields if present in form: both volType and volumeType seem to exist
-        form.setValue('volType', parsed.volumeType);
-        form.setValue('volumeType', parsed.volumeType);
-        form.setValue('usernameOfVdi', parsed.vdiUsername);
-        form.setValue('typeVirtualDesktop', parsed.typeVirtualDesktop as any);
+        form.setValue("volType", parsed.volumeType);
+        form.setValue("volumeType", parsed.volumeType);
+        form.setValue("usernameOfVdi", parsed.vdiUsername);
+        form.setValue("typeVirtualDesktop", parsed.typeVirtualDesktop as any);
       }
     }
   };
 
   const handleFlavorChange = (flavorId: string) => {
-    const flavor = flavors.find(f => f.flavorId === flavorId);
+    const flavor = flavors.find((f) => f.flavorId === flavorId);
     setSelectedFlavor(flavor || null);
-    form.setValue('flavorId', flavorId);
+    form.setValue("flavorId", flavorId);
     if (flavor) {
-      form.setValue('cpu', flavor.cpu);
-      form.setValue('ram', `${Math.round(parseInt(flavor.ram) / 1024)}GB`);
+      form.setValue("cpu", flavor.cpu);
+      form.setValue("ram", `${Math.round(parseInt(flavor.ram) / 1024)}GB`);
     }
   };
 
   const handleProjectChange = (projectId: string) => {
     setSelectedProject(projectId);
-    form.setValue('projectId', projectId);
-    form.setValue('userId', '');
+    form.setValue("projectId", projectId);
+    form.setValue("userId", "");
   };
 
   const handleAddApp = (appCode: string) => {
-    const app = apps.find(a => a.code === appCode);
+    const app = apps.find((a) => a.code === appCode);
     if (!app) return;
-    if (selectedApps.some(selectedApp => selectedApp.code === app.code)) {
-      toast.error('Application already added');
+    if (selectedApps.some((selectedApp) => selectedApp.code === app.code)) {
+      toast.error("Application already added");
       return;
     }
     const vdType = form.getValues("typeVirtualDesktop") || "win 22";
-    const availableVersions = vdType.includes("win") ? app.winVersion : app.linuxVersion;
-    const defaultVersion = availableVersions && availableVersions.length > 0 ? availableVersions[0] : "";
+    const availableVersions = vdType.includes("win")
+      ? app.winVersion
+      : app.linuxVersion;
+    const defaultVersion =
+      availableVersions && availableVersions.length > 0
+        ? availableVersions[0]
+        : "";
     const newApp = {
       code: app.code,
       actionType: "INSTALL" as const,
       winVersion: defaultVersion,
-      vars: {}
+      vars: {},
     };
-    setSelectedApps(prev => [...prev, newApp]);
+    setSelectedApps((prev) => [...prev, newApp]);
   };
 
   const handleRemoveApp = (index: number) => {
-    setSelectedApps(prev => prev.filter((_, i) => i !== index));
+    setSelectedApps((prev) => prev.filter((_, i) => i !== index));
     if (editingAppIndex === index) setEditingAppIndex(null);
   };
 
   const handleEditApp = (index: number) => setEditingAppIndex(index);
 
   const handleAppVarChange = (index: number, key: string, value: string) => {
-    setSelectedApps(prev => prev.map((app, i) => i === index ? { ...app, vars: { ...app.vars, [key]: value } } : app));
+    setSelectedApps((prev) =>
+      prev.map((app, i) =>
+        i === index ? { ...app, vars: { ...app.vars, [key]: value } } : app
+      )
+    );
   };
 
   const onSubmit = async (data: CreateVirtualDesktopFormData) => {
     if (!selectedFlavor) {
-      toast.error('Please select a flavor');
+      toast.error("Please select a flavor");
       return;
     }
     setIsSubmitting(true);
@@ -247,19 +294,25 @@ export default function CreateVirtualDesktopPage() {
         projectId: data.projectId,
         apps: selectedApps,
       };
-      const response = await provisionService.createVirtualDesktopByType(data.type, requestData);
+      const response = await provisionService.createVirtualDesktopByType(
+        data.type,
+        requestData
+      );
       if (response.data.code === 1000 && response.data.result.jobId) {
         const jobId = response.data.result.jobId;
         await addJob(jobId);
         await checkJobStatus(jobId);
-        toast.success('Virtual desktop creation started');
-        navigate('/vdesktops');
+        toast.success("Virtual desktop creation started");
+        navigate("/vdesktops");
       } else {
-        toast.error('Failed to create virtual desktop');
+        toast.error("Failed to create virtual desktop");
       }
     } catch (error: any) {
-      console.error('Failed to create virtual desktop:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to create virtual desktop';
+      console.error("Failed to create virtual desktop:", error);
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to create virtual desktop";
       toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -269,13 +322,17 @@ export default function CreateVirtualDesktopPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" onClick={() => navigate('/vdesktops')}>
+        <Button variant="ghost" onClick={() => navigate("/vdesktops")}>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Virtual Desktops
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Create Virtual Desktop</h1>
-          <p className="text-gray-600">Provision a new virtual desktop instance</p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Create Virtual Desktop
+          </h1>
+          <p className="text-gray-600">
+            Provision a new virtual desktop instance
+          </p>
         </div>
       </div>
 
@@ -283,106 +340,258 @@ export default function CreateVirtualDesktopPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <Card>
             <CardHeader>
+              <CardTitle>Flavor & Storage</CardTitle>
+              <CardDescription>Choose resources and base image</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={form.control}
+                name="baseVolId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Base Volume</FormLabel>
+                    <FormControl>
+                      <SingleSelectSearchable
+                        options={volumes.map((v) => ({
+                          value: v.id,
+                          label: v.name,
+                        }))}
+                        value={field.value}
+                        onChange={handleBaseVolumeChange}
+                        placeholder="Select base volume..."
+                        searchPlaceholder="Search volumes..."
+                        emptyText="No volumes found."
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="flavorId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Flavor (CPU & RAM)</FormLabel>
+                    <FormControl>
+                      <SingleSelectSearchable
+                        options={flavors.map((flavor) => ({
+                          value: flavor.flavorId,
+                          label: flavor.name,
+                          description: `${flavor.cpu} CPU, ${Math.round(
+                            parseInt(flavor.ram) / 1024
+                          )}GB RAM`,
+                        }))}
+                        value={field.value}
+                        onChange={handleFlavorChange}
+                        placeholder="Select flavor..."
+                        searchPlaceholder="Search flavors..."
+                        emptyText="No flavors found."
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <FormField
+                  control={form.control}
+                  name="volumeSize"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Volume Size (GB)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="30"
+                          max="1000"
+                          {...field}
+                          onChange={(e) =>
+                            field.onChange(parseInt(e.target.value) || 30)
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="volumeType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Volume Type</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select volume type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="SSD">SSD</SelectItem>
+                          <SelectItem value="HDD">HDD</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="hasGPU"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Has GPU</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select GPU option" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="NO">No</SelectItem>
+                          <SelectItem value="YES">Yes</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle>Basic Information</CardTitle>
-              <CardDescription>Name, count and provisioning type</CardDescription>
+              <CardDescription>
+                Name, count and provisioning type
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="VDI-CHROME-PER-1" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="VDI-CHROME-PER-1" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="usernameOfVdi"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>VDI Username</FormLabel>
-                  <FormControl>
-                    <Input placeholder="vdi_user" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="usernameOfVdi"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>VDI Username</FormLabel>
+                      <FormControl>
+                        <Input placeholder="vdi_user" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="count"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Count</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min="1"
-                      max="10"
-                      placeholder="1"
-                      {...field}
-                      onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="count"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Count</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="1"
+                          max="3"
+                          placeholder="1"
+                          {...field}
+                          onChange={(e) =>
+                            field.onChange(parseInt(e.target.value) || 1)
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Provision Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select provision type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="organization">Organization</SelectItem>
-                      <SelectItem value="personal">Personal</SelectItem>
-                      <SelectItem value="add-resource">Add Resource</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Provision Type</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select provision type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {isAdminUser ? (
+                            <>
+                              <SelectItem value="organization">
+                                Organization
+                              </SelectItem>
+                              <SelectItem value="personal">Personal</SelectItem>
+                              <SelectItem value="add-resource">
+                                Add Resource
+                              </SelectItem>
+                            </>
+                          ) : (
+                            <SelectItem value="add-resource">Add Resource</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="typeVirtualDesktop"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Virtual Desktop Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="win 22">Windows 2022</SelectItem>
-                      <SelectItem value="win 11">Windows 11</SelectItem>
-                      <SelectItem value="win 19">Windows 2019</SelectItem>
-                      <SelectItem value="ubuntu 20">Ubuntu 20</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="typeVirtualDesktop"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Virtual Desktop Type</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="win 22">Windows 2022</SelectItem>
+                          <SelectItem value="win 11">Windows 11</SelectItem>
+                          <SelectItem value="win 19">Windows 2019</SelectItem>
+                          <SelectItem value="ubuntu 20">Ubuntu 20</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </CardContent>
           </Card>
@@ -394,181 +603,74 @@ export default function CreateVirtualDesktopPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="projectId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Project</FormLabel>
-                  <FormControl>
-                    <SingleSelectSearchable
-                      options={projects.map((project) => ({
-                        value: project.id,
-                        label: project.name,
-                        description: `${project.description ? project.description + ' • ' : ''}Owner: ${project.owner ? `${project.owner.firstName} ${project.owner.lastName} (@${project.owner.username})` : 'N/A'}`,
-                      }))}
-                      value={field.value}
-                      onChange={handleProjectChange}
-                      placeholder="Select project..."
-                      searchPlaceholder="Search projects..."
-                      emptyText="No projects found."
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="projectId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Project</FormLabel>
+                      <FormControl>
+                        <SingleSelectSearchable
+                          options={projects.map((project) => ({
+                            value: project.id,
+                            label: project.name,
+                            description: `${
+                              project.description
+                                ? project.description + " • "
+                                : ""
+                            }Owner: ${
+                              project.owner
+                                ? `${project.owner.firstName} ${project.owner.lastName} (@${project.owner.username})`
+                                : "N/A"
+                            }`,
+                          }))}
+                          value={field.value}
+                          onChange={handleProjectChange}
+                          placeholder="Select project..."
+                          searchPlaceholder="Search projects..."
+                          emptyText="No projects found."
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="userId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>User</FormLabel>
-                  <FormControl>
-                    <SingleSelectSearchable
-                      options={users.map((user) => {
-                        const currentProject = projects.find(p => p.id === selectedProject);
-                        const isOwner = currentProject?.owner?.id === user.id;
-                        return {
-                          value: user.id,
-                          label: `${user.firstName} ${user.lastName}${isOwner ? ' (Owner)' : ''}`,
-                          description: `@${user.username}`,
-                        };
-                      })}
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder="Select user..."
-                      searchPlaceholder="Search users..."
-                      emptyText="No users found."
-                      disabled={!selectedProject}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="userId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>User</FormLabel>
+                      <FormControl>
+                        <SingleSelectSearchable
+                          options={users.map((user) => {
+                            const currentProject = projects.find(
+                              (p) => p.id === selectedProject
+                            );
+                            const isOwner =
+                              currentProject?.owner?.id === user.id;
+                            return {
+                              value: user.id,
+                              label: `${user.firstName} ${user.lastName}${
+                                isOwner ? " (Owner)" : ""
+                              }`,
+                              description: `@${user.username}`,
+                            };
+                          })}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Select user..."
+                          searchPlaceholder="Search users..."
+                          emptyText="No users found."
+                          disabled={!selectedProject}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Flavor & Storage</CardTitle>
-              <CardDescription>Choose resources and base image</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-          <FormField
-            control={form.control}
-            name="flavorId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Flavor (CPU & RAM)</FormLabel>
-                <FormControl>
-                  <SingleSelectSearchable
-                    options={flavors.map((flavor) => ({
-                      value: flavor.flavorId,
-                      label: flavor.name,
-                      description: `${flavor.cpu} CPU, ${Math.round(parseInt(flavor.ram) / 1024)}GB RAM`,
-                    }))}
-                    value={field.value}
-                    onChange={handleFlavorChange}
-                    placeholder="Select flavor..."
-                    searchPlaceholder="Search flavors..."
-                    emptyText="No flavors found."
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FormField
-              control={form.control}
-              name="volumeSize"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Volume Size (GB)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min="10"
-                      max="1000"
-                      {...field}
-                      onChange={(e) => field.onChange(parseInt(e.target.value) || 30)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="volumeType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Volume Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select volume type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="SSD">SSD</SelectItem>
-                      <SelectItem value="HDD">HDD</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="hasGPU"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Has GPU</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select GPU option" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="NO">No</SelectItem>
-                      <SelectItem value="YES">Yes</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <FormField
-            control={form.control}
-            name="baseVolId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Base Volume</FormLabel>
-                <FormControl>
-                  <SingleSelectSearchable
-                    options={volumes.map((v) => ({ value: v.id, label: v.name }))}
-                    value={field.value}
-                    onChange={handleBaseVolumeChange}
-                    placeholder="Select base volume..."
-                    searchPlaceholder="Search volumes..."
-                    emptyText="No volumes found."
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
             </CardContent>
           </Card>
 
@@ -597,92 +699,133 @@ export default function CreateVirtualDesktopPage() {
               {selectedApps.length > 0 && (
                 <div className="space-y-3">
                   {selectedApps.map((app, index) => {
-                  const appData = apps.find(a => a.code === app.code);
-                  const isEditing = editingAppIndex === index;
-                  const vdType = form.getValues("typeVirtualDesktop") || "win 22";
-                  const availableVersions = appData ? (vdType.includes("win") ? appData.winVersion : appData.linuxVersion) : [];
+                    const appData = apps.find((a) => a.code === app.code);
+                    const isEditing = editingAppIndex === index;
+                    const vdType =
+                      form.getValues("typeVirtualDesktop") || "win 22";
+                    const availableVersions = appData
+                      ? vdType.includes("win")
+                        ? appData.winVersion
+                        : appData.linuxVersion
+                      : [];
 
                     return (
-                      <div key={index} className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="font-medium">{app.code}</span>
-                          <span className="text-sm text-muted-foreground ml-2">
-                            ({app.actionType}{app.winVersion ? ` - ${app.winVersion}` : ""})
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => isEditing ? setEditingAppIndex(null) : setEditingAppIndex(index)}
-                          >
-                            {isEditing ? 'Cancel' : 'Configure'}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemoveApp(index)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      {availableVersions && availableVersions.length > 0 && (
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-sm font-medium">Version</label>
-                            <Select
-                              onValueChange={(val) => {
-                                setSelectedApps(prev => prev.map((a, i) => i === index ? { ...a, winVersion: val } : a));
-                              }}
-                              defaultValue={app.winVersion || availableVersions[0]}
+                      <div
+                        key={index}
+                        className="border rounded-lg p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="font-medium">{app.code}</span>
+                            <span className="text-sm text-muted-foreground ml-2">
+                              ({app.actionType}
+                              {app.winVersion ? ` - ${app.winVersion}` : ""})
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                isEditing
+                                  ? setEditingAppIndex(null)
+                                  : setEditingAppIndex(index)
+                              }
                             >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select version" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {availableVersions.map(v => (
-                                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                              {isEditing ? "Cancel" : "Configure"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemoveApp(index)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {availableVersions && availableVersions.length > 0 && (
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="space-y-1">
+                              <label className="text-sm font-medium">
+                                Version
+                              </label>
+                              <Select
+                                onValueChange={(val) => {
+                                  setSelectedApps((prev) =>
+                                    prev.map((a, i) =>
+                                      i === index
+                                        ? { ...a, winVersion: val }
+                                        : a
+                                    )
+                                  );
+                                }}
+                                defaultValue={
+                                  app.winVersion || availableVersions[0]
+                                }
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue placeholder="Select version" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {availableVersions.map((v) => (
+                                    <SelectItem key={v} value={v}>
+                                      {v}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Variables Configuration */}
+                        {isEditing &&
+                          appData &&
+                          appData.requiredVars &&
+                          appData.requiredVars.length > 0 && (
+                            <div className="space-y-3 pt-3 border-t">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {appData.requiredVars.map((varName) => (
+                                  <div key={varName} className="space-y-1">
+                                    <label className="text-sm font-medium">
+                                      {varName
+                                        .replace(/_/g, " ")
+                                        .replace(/\b\w/g, (l) =>
+                                          l.toUpperCase()
+                                        )}
+                                    </label>
+                                    <Input
+                                      placeholder={`Enter ${varName}`}
+                                      value={app.vars[varName] || ""}
+                                      onChange={(e) =>
+                                        handleAppVarChange(
+                                          index,
+                                          varName,
+                                          e.target.value
+                                        )
+                                      }
+                                    />
+                                  </div>
                                 ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Variables Configuration */}
-                      {isEditing && appData && appData.requiredVars && appData.requiredVars.length > 0 && (
-                        <div className="space-y-3 pt-3 border-t">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {appData.requiredVars.map((varName) => (
-                              <div key={varName} className="space-y-1">
-                                <label className="text-sm font-medium">
-                                  {varName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                                </label>
-                                <Input
-                                  placeholder={`Enter ${varName}`}
-                                  value={app.vars[varName] || ''}
-                                  onChange={(e) => handleAppVarChange(index, varName, e.target.value)}
-                                />
                               </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
+                            </div>
+                          )}
 
-                      {/* Show current variables if any */}
-                      {!isEditing && Object.keys(app.vars).length > 0 && (
-                        <div className="pt-2 border-t">
-                          <div className="text-xs text-muted-foreground">
-                            Variables: {Object.entries(app.vars).map(([key, value]) => `${key}=${value}`).join(', ')}
+                        {/* Show current variables if any */}
+                        {!isEditing && Object.keys(app.vars).length > 0 && (
+                          <div className="pt-2 border-t">
+                            <div className="text-xs text-muted-foreground">
+                              Variables:{" "}
+                              {Object.entries(app.vars)
+                                .map(([key, value]) => `${key}=${value}`)
+                                .join(", ")}
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -691,11 +834,17 @@ export default function CreateVirtualDesktopPage() {
           </Card>
 
           <div className="flex items-center justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => navigate('/vdesktops')}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate("/vdesktops")}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               Create Virtual Desktop
             </Button>
           </div>
@@ -704,5 +853,3 @@ export default function CreateVirtualDesktopPage() {
     </div>
   );
 }
-
-
