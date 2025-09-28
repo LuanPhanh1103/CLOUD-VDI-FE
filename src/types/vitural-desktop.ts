@@ -6,13 +6,17 @@ export interface VirtualDesktop {
   name: string;
   ipLocal: string;
   ipPublic: string;
-  password: string;
   hasGPU: "YES" | "NO";
   portLocal: string;
   portPublic: string;
   volumeType: string;
   volumeSize: string;
   idInstance: string;
+  region: string;
+  domainName: string;
+  domainOu: string;
+  domainAccountUsername: string;
+  domainAccountPassword: string;
   user: User;
   project: Project;
   ram: string;
@@ -23,6 +27,5 @@ export interface VirtualDesktop {
 
 export interface UpdateVirtualDesktopFormData {
   name: string;
-  password: string;
   userId: string;
 }

@@ -131,10 +131,6 @@ export const updateVirtualDesktopSchema = z.object({
     .string()
     .min(1, "Name is required")
     .max(200, "Name must be less than 200 characters"),
-  password: z
-    .string()
-    .min(1, "Password is required")
-    .min(6, "Password must be at least 6 characters"),
   userId: z.string().min(1, "User is required"),
 });
 
@@ -154,6 +150,14 @@ export const createVirtualDesktopSchema = z.object({
       /^[a-zA-Z0-9_-]+$/,
       "VDI username can only contain letters, numbers, underscores, and hyphens"
     ),
+  domainAccountUsername: z
+    .string()
+    .max(50, "Domain account username must be less than 50 characters")
+    .regex(
+      /^[a-zA-Z0-9_-]*$/,
+      "Domain account username can only contain letters, numbers, underscores, and hyphens"
+    )
+    .optional(),
   flavorId: z.string().min(1, "Flavor is required"),
   projectId: z.string().min(1, "Project is required"),
   userId: z.string().min(1, "User is required"),
@@ -174,6 +178,14 @@ export const createVirtualDesktopSchema = z.object({
     winVersion: z.string(),
     vars: z.record(z.string(), z.any()).default({}),
   })).default([]),
+}).refine((data) => {
+  if (data.type === "add-resource") {
+    return data.domainAccountUsername && data.domainAccountUsername.trim().length > 0;
+  }
+  return true;
+}, {
+  message: "Domain account username is required when provision type is 'Add Resource'",
+  path: ["domainAccountUsername"],
 });
 
 export type CreateVirtualDesktopFormData = z.infer<typeof createVirtualDesktopSchema>;

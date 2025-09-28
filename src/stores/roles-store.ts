@@ -35,6 +35,7 @@ interface RolesState {
   setSelectedRole: (role: Role | null) => void;
   setFilters: (filters: FilterParams) => void;
   resetPagination: () => void;
+  reset: () => void;
 }
 
 export const useRolesStore = create<RolesState>((set, get) => ({
@@ -197,6 +198,21 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         total: 0,
         totalPages: 0,
       },
+    });
+  },
+
+  reset: () => {
+    set({
+      roles: [],
+      selectedRole: null,
+      isLoading: false,
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      },
+      filters: {},
     });
   },
 }));

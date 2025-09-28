@@ -67,6 +67,7 @@ export default function CreateVirtualDesktopPage() {
     }>
   >([]);
   const [editingAppIndex, setEditingAppIndex] = useState<number | null>(null);
+  const [isBaseVolumeSelected, setIsBaseVolumeSelected] = useState<boolean>(false);
 
   const { addJob, checkJobStatus } = useProvisionJobStatus();
 
@@ -75,6 +76,7 @@ export default function CreateVirtualDesktopPage() {
     defaultValues: {
       name: "",
       usernameOfVdi: "",
+      domainAccountUsername: "",
       flavorId: "",
       projectId: "",
       userId: "",
@@ -93,6 +95,8 @@ export default function CreateVirtualDesktopPage() {
     },
   });
 
+  const formType = form.watch("type");
+
   useEffect(() => {
     loadFlavors();
     loadProjects();
@@ -100,12 +104,29 @@ export default function CreateVirtualDesktopPage() {
     loadVolumes();
   }, []);
 
+  // Auto-fill form when volumes are loaded and default base volume is set
+  useEffect(() => {
+    if (volumes.length > 0 && form.getValues("baseVolId")) {
+      const defaultBaseVolId = form.getValues("baseVolId");
+      if (defaultBaseVolId && defaultBaseVolId !== "") {
+        handleBaseVolumeChange(defaultBaseVolId);
+      }
+    }
+  }, [volumes]);
+
   // Enforce provision type for non-admin users
   useEffect(() => {
     if (!isAdminUser) {
       form.setValue("type", "add-resource");
     }
   }, [isAdminUser]);
+
+  // Clear domainAccountUsername when type is not add-resource
+  useEffect(() => {
+    if (formType !== "add-resource") {
+      form.setValue("domainAccountUsername", "");
+    }
+  }, [formType, form]);
 
   useEffect(() => {
     if (selectedProject) {
@@ -171,16 +192,25 @@ export default function CreateVirtualDesktopPage() {
   };
 
   const parseVolumeName = (name: string) => {
+    console.log("Parsing volume name:", name); // Debug log
+    
     const parts = name.split("_");
+    console.log("Volume name parts:", parts); // Debug log
+    
     if (parts.length < 6 || parts[0] !== "bu" || parts[1] !== "cloud") {
+      console.log("Volume name doesn't match expected format"); // Debug log
       return null;
     }
+    
     const volumeType = parts[2];
     const vdiUsername = parts[3];
     const virtualDesktopTypeRaw = parts.slice(5).join("_");
 
-    let typeVirtualDesktop = form.getValues("typeVirtualDesktop");
+    let typeVirtualDesktop = "win 22"; // Default value
     const lower = virtualDesktopTypeRaw.toLowerCase();
+    
+    console.log("Raw virtual desktop type:", virtualDesktopTypeRaw); // Debug log
+    
     if (lower.includes("win")) {
       if (lower.includes("22")) typeVirtualDesktop = "win 22";
       else if (lower.includes("19")) typeVirtualDesktop = "win 19";
@@ -190,24 +220,47 @@ export default function CreateVirtualDesktopPage() {
       if (lower.includes("20")) typeVirtualDesktop = "ubuntu 20";
       else typeVirtualDesktop = "ubuntu 20";
     }
-    return { volumeType, vdiUsername, typeVirtualDesktop } as {
-      volumeType: string;
-      vdiUsername: string;
-      typeVirtualDesktop: string;
-    };
+    
+    const result = { volumeType, vdiUsername, typeVirtualDesktop };
+    console.log("Parsed result:", result); // Debug log
+    return result;
   };
 
   const handleBaseVolumeChange = (volumeId: string) => {
     form.setValue("baseVolId", volumeId);
+    setIsBaseVolumeSelected(volumeId !== "");
+    
+    if (volumeId === "") {
+      form.setValue("volType", "SSD");
+      form.setValue("volumeType", "SSD");
+      form.setValue("usernameOfVdi", "");
+      form.setValue("typeVirtualDesktop", "win 22");
+      return;
+    }
+    
     const vol = volumes.find((v) => v.id === volumeId);
     if (vol) {
       const parsed = parseVolumeName(vol.name);
+      
       if (parsed) {
-        // Set volume type fields if present in form: both volType and volumeType seem to exist
+        // Set volume type fields
         form.setValue("volType", parsed.volumeType);
         form.setValue("volumeType", parsed.volumeType);
         form.setValue("usernameOfVdi", parsed.vdiUsername);
         form.setValue("typeVirtualDesktop", parsed.typeVirtualDesktop as any);
+        
+        console.log("Auto-filled values:", {
+          volType: parsed.volumeType,
+          volumeType: parsed.volumeType,
+          usernameOfVdi: parsed.vdiUsername,
+          typeVirtualDesktop: parsed.typeVirtualDesktop
+        }); // Debug log
+      } else {
+        // If parsing fails, set default values
+        form.setValue("volType", "SSD");
+        form.setValue("volumeType", "SSD");
+        form.setValue("usernameOfVdi", "");
+        form.setValue("typeVirtualDesktop", "win 22");
       }
     }
   };
@@ -283,6 +336,7 @@ export default function CreateVirtualDesktopPage() {
         count: data.count || 1,
         name: data.name,
         usernameOfVdi: data.usernameOfVdi,
+        domainAccountUsername: data.domainAccountUsername,
         cpu: selectedFlavor.cpu,
         gpu: data.hasGPU === "YES" ? "NVIDIA T4" : "",
         ram: `${ramInGB}GB`,
@@ -426,6 +480,7 @@ export default function CreateVirtualDesktopPage() {
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
+                        disabled={isBaseVolumeSelected}
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">
@@ -498,14 +553,34 @@ export default function CreateVirtualDesktopPage() {
                   name="usernameOfVdi"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>VDI Username</FormLabel>
+                      <FormLabel>VDI Username admin</FormLabel>
                       <FormControl>
-                        <Input placeholder="vdi_user" {...field} />
+                        <Input 
+                          placeholder="vdi_user" 
+                          {...field} 
+                          disabled={isBaseVolumeSelected}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+
+                {formType === "add-resource" && (
+                  <FormField
+                    control={form.control}
+                    name="domainAccountUsername"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Domain Account Username</FormLabel>
+                        <FormControl>
+                          <Input placeholder="domain_user" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 <FormField
                   control={form.control}
@@ -575,6 +650,7 @@ export default function CreateVirtualDesktopPage() {
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
+                        disabled={isBaseVolumeSelected}
                       >
                         <FormControl>
                           <SelectTrigger className="w-full">

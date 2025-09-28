@@ -34,7 +34,6 @@ export default function EditVirtualDesktopPage() {
     resolver: zodResolver(updateVirtualDesktopSchema),
     defaultValues: {
       name: '',
-      password: '',
       userId: '',
     }
   });
@@ -64,7 +63,6 @@ export default function EditVirtualDesktopPage() {
         if (virtualDesktop) {
           reset({
             name: virtualDesktop.name || '',
-            password: virtualDesktop.password || '',
             userId: virtualDesktop.user?.id || '',
           });
         }
@@ -153,20 +151,6 @@ export default function EditVirtualDesktopPage() {
                 )}
               </div>
 
-              {/* Password Field */}
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  {...register('password')}
-                  placeholder="Enter virtual desktop password"
-                  className={errors.password ? 'border-red-500' : ''}
-                />
-                {errors.password && (
-                  <p className="text-sm text-red-500">{errors.password.message}</p>
-                )}
-              </div>
 
               {/* User Selection Field */}
               <div className="space-y-2">

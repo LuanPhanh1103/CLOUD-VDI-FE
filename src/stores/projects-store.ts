@@ -33,6 +33,7 @@ interface ProjectsState {
   removeMember: (id: string, userId: string) => Promise<void>;
   setSelectedProject: (project: Project | null) => void;
   setFilters: (filters: FilterParams) => void;
+  reset: () => void;
 }
 
 export const useProjectsStore = create<ProjectsState>((set, get) => ({
@@ -222,5 +223,20 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
 
   setFilters: (filters: FilterParams) => {
     set({ filters });
+  },
+
+  reset: () => {
+    set({
+      projects: [],
+      selectedProject: null,
+      isLoading: false,
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      },
+      filters: {},
+    });
   },
 }));

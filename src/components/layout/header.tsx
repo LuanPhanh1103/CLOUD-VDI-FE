@@ -80,7 +80,7 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
   const regions = GLOBAL_CONFIGS.REGIONS;
 
   return (
-    <header className="bg-white border-b border-gray-200 px-4 py-3 lg:px-6">
+    <header className="bg-white border-b border-gray-200 px-4 py-3 h-[60px] lg:px-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <MobileMenuButton onClick={onMobileMenuToggle} />

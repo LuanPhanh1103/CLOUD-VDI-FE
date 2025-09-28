@@ -37,6 +37,7 @@ interface UsersState {
   setSelectedUser: (user: User | null) => void;
   setFilters: (filters: FilterParams) => void;
   resetPagination: () => void;
+  reset: () => void;
 }
 
 export const useUsersStore = create<UsersState>((set, get) => ({
@@ -229,6 +230,21 @@ export const useUsersStore = create<UsersState>((set, get) => ({
         total: 0,
         totalPages: 0,
       },
+    });
+  },
+
+  reset: () => {
+    set({
+      users: [],
+      selectedUser: null,
+      isLoading: false,
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      },
+      filters: {},
     });
   },
 }));

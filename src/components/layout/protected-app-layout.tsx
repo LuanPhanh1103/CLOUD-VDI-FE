@@ -41,6 +41,16 @@ export function ProtectedAppLayout({ children }: ProtectedAppLayoutProps) {
               <div className="p-4 lg:p-6">{children}</div>
             </ErrorBoundary>
           </main>
+
+          <footer className="bg-white border-t border-gray-200 px-4 lg:px-6 py-3">
+            <div className="flex items-center justify-center space-x-3">
+              <img src="/assets/logo.jpg" alt="MobiFone" className="h-5 w-auto" />
+              <span className="text-gray-400">|</span>
+              <p className="text-xs text-gray-500">
+                © 2025 MobiFone. All rights reserved.
+              </p>
+            </div>
+          </footer>
         </div>
 
         {/* Toast notifications */}

@@ -49,6 +49,7 @@ export const createColumns = ({
   {
     accessorKey: "name",
     header: "Virtual Desktop",
+    size: 200,
     cell: ({ row }) => {
       const virtualDesktop = row.original;
       return (
@@ -67,8 +68,9 @@ export const createColumns = ({
     },
   },
   {
-    accessorKey: "connection",
-    header: "Connection Info",
+    accessorKey: "ipPublic",
+    header: "Public IP",
+    size: 120,
     cell: ({ row }) => {
       const { ipPublic, portPublic } = row.original;
 
@@ -78,28 +80,57 @@ export const createColumns = ({
       };
 
       return (
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-mono text-gray-600">
+            {ipPublic}:{portPublic}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              copyToClipboard(`${ipPublic}:${portPublic}`, "Connection info")
+            }
+            className="h-6 w-6 p-0"
+          >
+            <Copy className="h-3 w-3" />
+          </Button>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "credentials",
+    header: "Credentials",
+    size: 200,
+    cell: ({ row }) => {
+      const copyToClipboard = (text: string, label: string) => {
+        navigator.clipboard.writeText(text);
+        toast.success(`${label} copied to clipboard`);
+      };
+
+      return (
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-mono text-gray-600">
-              {ipPublic}:{portPublic}
+            <span className="text-sm text-gray-600">
+              {row.original.domainAccountUsername}
             </span>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() =>
-                copyToClipboard(`${ipPublic}:${portPublic}`, "Connection info")
-              }
+              onClick={() => copyToClipboard(row.original.domainAccountUsername, "Username")}
               className="h-6 w-6 p-0"
             >
               <Copy className="h-3 w-3" />
             </Button>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500">Password: ••••••••</span>
+            <span className="text-sm text-gray-600">
+              ••••••••
+            </span>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => copyToClipboard(row.original.password, "Password")}
+              onClick={() => copyToClipboard(row.original.domainAccountPassword, "Password")}
               className="h-6 w-6 p-0"
             >
               <Copy className="h-3 w-3" />
@@ -112,6 +143,7 @@ export const createColumns = ({
   {
     accessorKey: "specs",
     header: "Specifications",
+    size: 150,
     cell: ({ row }) => {
       const { cpu, ram, gpu, volumeType, volumeSize } = row.original;
       return (
@@ -135,6 +167,7 @@ export const createColumns = ({
   {
     accessorKey: "typeVirtualDesktop",
     header: "OS Type",
+    size: 100,
     cell: ({ row }) => {
       const osType = row.original.typeVirtualDesktop;
       return (
@@ -148,6 +181,7 @@ export const createColumns = ({
   {
     accessorKey: "project",
     header: "Project",
+    size: 120,
     cell: ({ row }) => {
       const virtualDesktop = row.original;
       // This would need to be populated from the API response
@@ -161,6 +195,7 @@ export const createColumns = ({
   {
     id: "actions",
     header: "Actions",
+    size: 100,
     cell: ({ row }) => {
       const virtualDesktop = row.original;
       const { showAlert } = useAlertDialog();

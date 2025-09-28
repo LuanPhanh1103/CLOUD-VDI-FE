@@ -49,7 +49,8 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className={cn("rounded-md border", className)}>
-      <Table>
+      <div className="overflow-x-auto">
+        <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
@@ -102,7 +103,8 @@ export function DataTable<TData, TValue>({
             </TableRow>
           )}
         </TableBody>
-      </Table>
+        </Table>
+      </div>
     </div>
   );
 }

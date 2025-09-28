@@ -43,25 +43,24 @@ export default function VirtualDesktopDetail() {
     toast.success(`${label} copied to clipboard`);
   };
 
-  const handleConnect = () => {
+  const handleConnect = async () => {
     if (!virtualDesktop) return;
     
-    // This could open RDP connection or show connection instructions
-    const rdpContent = `full address:s:${virtualDesktop.ipPublic}:${virtualDesktop.portPublic}
-username:s:Administrator
-prompt for credentials:i:1`;
-    
-    const blob = new Blob([rdpContent], { type: 'application/x-rdp' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${virtualDesktop.name}.rdp`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    toast.success('RDP file downloaded');
+    try {
+      const res = await openstackService.getNoVncUrl(
+        virtualDesktop.idInstance
+      );
+      const url = res?.data?.result?.url;
+      if (!url) {
+        toast.error("Không lấy được liên kết noVNC");
+        return;
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (e: any) {
+      const msg =
+        e?.response?.data?.message || e?.message || "Mở noVNC thất bại";
+      toast.error(msg);
+    }
   };
 
   const handleDelete = () => {
@@ -193,15 +192,63 @@ prompt for credentials:i:1`;
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Password</label>
+              <label className="text-sm font-medium text-gray-700">Domain Name</label>
               <div className="flex items-center gap-2">
                 <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
-                  {virtualDesktop.password}
+                  {virtualDesktop.domainName}
                 </code>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => copyToClipboard(virtualDesktop.password, 'Password')}
+                  onClick={() => copyToClipboard(virtualDesktop.domainName, 'Domain name')}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Domain OU</label>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
+                  {virtualDesktop.domainOu}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => copyToClipboard(virtualDesktop.domainOu, 'Domain OU')}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Domain Account Username</label>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
+                  {virtualDesktop.domainAccountUsername}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => copyToClipboard(virtualDesktop.domainAccountUsername, 'Domain account username')}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Domain Account Password</label>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 p-2 bg-gray-100 rounded text-sm font-mono">
+                  {virtualDesktop.domainAccountPassword}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => copyToClipboard(virtualDesktop.domainAccountPassword, 'Domain account password')}
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
@@ -302,7 +349,13 @@ prompt for credentials:i:1`;
             <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
               <li>Open Remote Desktop Connection (mstsc.exe)</li>
               <li>Enter the IP address and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipPublic}:{virtualDesktop.portPublic}</code> (or local: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipLocal}:{virtualDesktop.portLocal}</code>)</li>
-              <li>Click "Connect" and enter the password when prompted</li>
+              <li>Click "Connect" and enter the domain credentials when prompted:
+                <ul className="list-disc list-inside ml-4 mt-1 space-y-1">
+                  <li>Username: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainAccountUsername}</code></li>
+                  <li>Password: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainAccountPassword}</code></li>
+                  <li>Domain: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainName}</code></li>
+                </ul>
+              </li>
               <li>Or click the "Connect" button above to download an RDP file</li>
             </ol>
           </div>
@@ -312,7 +365,13 @@ prompt for credentials:i:1`;
             <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
               <li>Install Microsoft Remote Desktop from the App Store</li>
               <li>Add a new PC with IP: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipPublic}</code> and port: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.portPublic}</code> (or local IP/port)</li>
-              <li>Connect and enter the password when prompted</li>
+              <li>Connect and enter the domain credentials when prompted:
+                <ul className="list-disc list-inside ml-4 mt-1 space-y-1">
+                  <li>Username: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainAccountUsername}</code></li>
+                  <li>Password: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainAccountPassword}</code></li>
+                  <li>Domain: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainName}</code></li>
+                </ul>
+              </li>
             </ol>
           </div>
 
@@ -321,7 +380,13 @@ prompt for credentials:i:1`;
             <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600">
               <li>Install Remmina or another RDP client</li>
               <li>Create a new RDP connection with server: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.ipPublic}:{virtualDesktop.portPublic}</code> (or local)</li>
-              <li>Connect and enter the password when prompted</li>
+              <li>Connect and enter the domain credentials when prompted:
+                <ul className="list-disc list-inside ml-4 mt-1 space-y-1">
+                  <li>Username: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainAccountUsername}</code></li>
+                  <li>Password: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainAccountPassword}</code></li>
+                  <li>Domain: <code className="bg-gray-100 px-1 rounded">{virtualDesktop.domainName}</code></li>
+                </ul>
+              </li>
             </ol>
           </div>
         </CardContent>
@@ -342,6 +407,10 @@ prompt for credentials:i:1`;
             <div>
               <label className="text-sm font-medium text-gray-700">Instance ID</label>
               <p className="text-sm text-gray-900 break-all">{virtualDesktop.idInstance}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">Region</label>
+              <p className="text-sm text-gray-900">{virtualDesktop.region}</p>
             </div>
             <div>
               <label className="text-sm font-medium text-gray-700">GPU Enabled</label>

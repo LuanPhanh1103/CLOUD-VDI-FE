@@ -30,6 +30,7 @@ interface VirtualDesktopsState {
   deleteVirtualDesktop: (id: string) => Promise<void>;
   setFilters: (filters: FilterParams) => void;
   resetPagination: () => void;
+  reset: () => void;
 }
 
 export const useVirtualDesktopsStore = create<VirtualDesktopsState>(
@@ -145,6 +146,20 @@ export const useVirtualDesktopsStore = create<VirtualDesktopsState>(
           page: 1,
         },
       }));
+    },
+
+    reset: () => {
+      set({
+        virtualDesktops: [],
+        isLoading: false,
+        pagination: {
+          page: 1,
+          limit: 10,
+          total: 0,
+          totalPages: 0,
+        },
+        filters: {},
+      });
     },
   })
 );

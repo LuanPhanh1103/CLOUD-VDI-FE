@@ -4,6 +4,7 @@ import { User } from "@/types";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { clearAllStores } from "@/lib/store-utils";
 
 interface AuthState {
   // State
@@ -80,6 +81,9 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: (showMessage: boolean = true) => {
+        // Clear all stores first to prevent data leakage
+        clearAllStores();
+        
         set({
           user: null,
           isAuthenticated: false,

@@ -173,6 +173,13 @@ export function LoginPage() {
                 Google
               </Button>
             </div>
+
+            {/* Copyright */}
+            <div className="mt-8 text-center">
+              <p className="text-xs text-gray-500">
+                © 2024 MobiFone Corporation. All rights reserved.
+              </p>
+            </div>
           </div>
         </div>
       </div>

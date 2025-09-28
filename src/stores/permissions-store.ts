@@ -28,6 +28,7 @@ interface PermissionsState {
   setSelectedPermission: (permission: Permission | null) => void;
   setFilters: (filters: FilterParams) => void;
   resetPagination: () => void;
+  reset: () => void;
 }
 
 export const usePermissionsStore = create<PermissionsState>((set, get) => ({
@@ -180,5 +181,19 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
   resetPagination: () =>
     set({
       pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+    }),
+
+  reset: () =>
+    set({
+      permissions: [],
+      selectedPermission: null,
+      isLoading: false,
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      },
+      filters: {},
     }),
 }));
