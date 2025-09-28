@@ -35,6 +35,7 @@ export default function EditVirtualDesktopPage() {
     defaultValues: {
       name: '',
       userId: '',
+      domainAccountPassword: '',
     }
   });
 
@@ -64,6 +65,7 @@ export default function EditVirtualDesktopPage() {
           reset({
             name: virtualDesktop.name || '',
             userId: virtualDesktop.user?.id || '',
+            domainAccountPassword: virtualDesktop.domainAccountPassword || '',
           });
         }
       } catch (error: any) {
@@ -183,6 +185,21 @@ export default function EditVirtualDesktopPage() {
                 />
                 {errors.userId && (
                   <p className="text-sm text-red-500">{errors.userId.message}</p>
+                )}
+              </div>
+
+              {/* Domain Account Password Field */}
+              <div className="space-y-2">
+                <Label htmlFor="domainAccountPassword">Domain Account Password</Label>
+                <Input
+                  id="domainAccountPassword"
+                  type="password"
+                  {...register('domainAccountPassword')}
+                  placeholder="Enter domain account password"
+                  className={errors.domainAccountPassword ? 'border-red-500' : ''}
+                />
+                {errors.domainAccountPassword && (
+                  <p className="text-sm text-red-500">{errors.domainAccountPassword.message}</p>
                 )}
               </div>
 

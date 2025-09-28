@@ -28,4 +28,5 @@ export interface VirtualDesktop {
 export interface UpdateVirtualDesktopFormData {
   name: string;
   userId: string;
+  domainAccountPassword: string;
 }

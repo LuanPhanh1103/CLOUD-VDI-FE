@@ -132,6 +132,10 @@ export const updateVirtualDesktopSchema = z.object({
     .min(1, "Name is required")
     .max(200, "Name must be less than 200 characters"),
   userId: z.string().min(1, "User is required"),
+  domainAccountPassword: z
+    .string()
+    .min(1, "Domain account password is required")
+    .max(100, "Domain account password must be less than 100 characters"),
 });
 
 export type UpdateVirtualDesktopFormData = z.infer<typeof updateVirtualDesktopSchema>;
